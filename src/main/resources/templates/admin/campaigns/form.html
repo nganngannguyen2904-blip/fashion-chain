@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${campaign != null ? 'Sửa chiến dịch' : 'Tạo chiến dịch mới'})}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('campaigns')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar(${campaign != null ? 'Chỉnh sửa chiến dịch' : 'Tạo chiến dịch mới'}, 'Chiến dịch')}"></header>
+
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <form th:action="${campaign != null} ? @{/admin/campaigns/{id}(id=${campaign.id})} : @{/admin/campaigns}"
+                          method="post" enctype="multipart/form-data" th:object="${form}" class="section-card p-4">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label small fw-semibold">Tiêu đề chiến dịch *</label>
+                                <input type="text" class="form-control" th:field="*{title}" id="inpTitle" required placeholder="VD: CHIẾN DỊCH NẾP 2027">
+                                <div class="text-danger small" th:errors="*{title}"></div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Loại chiến dịch</label>
+                                <select class="form-select" th:field="*{campaignType}">
+                                    <option th:each="t : ${campaignTypes}" th:value="${t}" th:text="${t.label}"></option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Thông điệp chính</label>
+                                <input type="text" class="form-control" th:field="*{subtitle}" id="inpSubtitle" placeholder="VD: Thiết kế tối giản. Phong cách bền lâu.">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Mô tả ngắn</label>
+                                <textarea class="form-control" rows="3" th:field="*{description}" id="inpDesc"></textarea>
+                            </div>
+
+                            <!-- Media Upload Section -->
+                            <div class="col-12 pt-2 border-top">
+                                <h3 class="h6 fw-semibold mb-3"><i class="bi bi-cloud-upload me-1"></i>Video &amp; Hình ảnh (Cloudinary / Local)</h3>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Upload Video Campaign (MP4/WebM, tối đa 30MB)</label>
+                                <input type="file" name="videoFile" accept="video/mp4,video/webm" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Hoặc URL Video hiện có</label>
+                                <input type="text" class="form-control form-control-sm" th:field="*{videoUrl}" placeholder="/videos/nep-campaign-2026.mp4">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Upload Ảnh Poster (JPG/PNG/WebP, tối đa 5MB)</label>
+                                <input type="file" name="posterFile" accept="image/*" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Hoặc URL Poster</label>
+                                <input type="text" class="form-control form-control-sm" th:field="*{posterUrl}" id="inpPoster" placeholder="/images/banners/trang-chu-hero.jpg">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Upload Ảnh Banner</label>
+                                <input type="file" name="bannerFile" accept="image/*" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Hoặc URL Banner</label>
+                                <input type="text" class="form-control form-control-sm" th:field="*{bannerUrl}">
+                            </div>
+
+                            <!-- CTA & Schedule -->
+                            <div class="col-12 pt-2 border-top">
+                                <h3 class="h6 fw-semibold mb-3">Nút hành động (CTA) &amp; Lịch hiển thị</h3>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nhãn nút chính</label>
+                                <input type="text" class="form-control form-control-sm" th:field="*{ctaLabel}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Đường dẫn nút chính</label>
+                                <input type="text" class="form-control form-control-sm" th:field="*{ctaUrl}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nhãn nút phụ</label>
+                                <input type="text" class="form-control form-control-sm" th:field="*{secondaryCtaLabel}">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Đường dẫn nút phụ</label>
+                                <input type="text" class="form-control form-control-sm" th:field="*{secondaryCtaUrl}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Ngày bắt đầu</label>
+                                <input type="datetime-local" class="form-control form-control-sm" th:field="*{startDate}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Ngày kết thúc</label>
+                                <input type="datetime-local" class="form-control form-control-sm" th:field="*{endDate}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Thứ tự ưu tiên</label>
+                                <input type="number" class="form-control form-control-sm" th:field="*{displayOrder}" min="0">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" th:field="*{active}" id="chkActive">
+                                    <label class="form-check-label small fw-medium" for="chkActive">Hiển thị chiến dịch này trên trang chủ</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 mt-4 pt-3 border-top">
+                            <button type="submit" class="btn btn-dark">Lưu chiến dịch</button>
+                            <a th:href="@{/admin/campaigns}" class="btn btn-outline-secondary">Quay lại</a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Live Preview Card -->
+                <div class="col-lg-4">
+                    <div class="section-card p-3 sticky-top" style="top:84px">
+                        <div class="small fw-semibold text-uppercase text-muted mb-2" style="letter-spacing:.08em">Xem trước trước khi xuất bản</div>
+                        <div class="position-relative rounded overflow-hidden bg-dark text-white" style="min-height:280px">
+                            <img id="previewPoster"
+                                 th:src="${form.posterUrl ?: (form.bannerUrl ?: '/images/banners/trang-chu-hero.jpg')}"
+                                 alt="Preview" class="w-100 h-100 position-absolute top-0 start-0" style="object-fit:cover;opacity:.55">
+                            <div class="position-relative p-4 d-flex flex-column justify-content-end" style="min-height:280px;z-index:2">
+                                <span class="small text-uppercase" style="letter-spacing:.15em;color:#E5DEC9" id="previewTitle"
+                                      th:text="${form.title ?: 'CHIẾN DỊCH NẾP 2027'}">CHIẾN DỊCH NẾP 2027</span>
+                                <h4 class="font-display text-white mt-1 mb-2" id="previewSubtitle"
+                                    th:text="${form.subtitle ?: 'Thiết kế tối giản. Phong cách bền lâu.'}">Thiết kế tối giản. Phong cách bền lâu.</h4>
+                                <p class="small text-white-50 mb-0" id="previewDesc"
+                                   th:text="${form.description ?: 'Mô tả ngắn về chiến dịch sẽ hiển thị tại đây.'}"></p>
+                            </div>
+                        </div>
+                        <div class="mt-3" th:if="${form.videoUrl != null and !form.videoUrl.isBlank()}">
+                            <div class="small fw-medium mb-1">Video hiện tại:</div>
+                            <video th:src="${form.videoUrl}" class="w-100 rounded border" controls muted playsinline style="max-height:160px;background:#000"></video>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+<script>
+    (() => {
+        const bind = (srcId, dstId, fallback) => {
+            const s = document.getElementById(srcId);
+            const d = document.getElementById(dstId);
+            if (s && d) s.addEventListener('input', () => { d.textContent = s.value.trim() || fallback; });
+        };
+        bind('inpTitle', 'previewTitle', 'CHIẾN DỊCH NẾP 2027');
+        bind('inpSubtitle', 'previewSubtitle', 'Thiết kế tối giản. Phong cách bền lâu.');
+        bind('inpDesc', 'previewDesc', 'Mô tả ngắn về chiến dịch sẽ hiển thị tại đây.');
+    })();
+</script>
+</body>
+</html>

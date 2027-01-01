@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head(${lookbook.title + ' — Phối đồ'})}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main class="container py-4 py-lg-5">
+    <nav aria-label="breadcrumb" class="small mb-4">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a th:href="@{/}" class="text-muted text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/lookbook}" class="text-muted text-decoration-none">Phối đồ</a></li>
+            <li class="breadcrumb-item active" th:text="${lookbook.title}">Bộ sưu tập</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4 g-lg-5 align-items-start">
+        <!-- Left: Editorial Look Canvas with Interactive Hotspots + Gallery -->
+        <div class="col-lg-6">
+            <div class="nep-stl-canvas shadow-sm" id="lookbookMainCanvas">
+                <img id="lookbookMainImg"
+                     th:src="${lookbook.coverImageUrl ?: '/images/banners/trang-chu-bo-suu-tap.jpg'}"
+                     th:alt="${lookbook.title}">
+                <button type="button"
+                        class="nep-stl-hotspot"
+                        th:each="entry, st : ${entries}"
+                        th:style="'left:' + ${entry.hotspotX} + '%;top:' + ${entry.hotspotY} + '%;'"
+                        th:attr="data-hotspot-idx=${st.index}"
+                        th:title="${entry.detail.product.name}"
+                        th:text="${st.index + 1}">1</button>
+            </div>
+
+            <!-- Additional Editorial Gallery Images -->
+            <div class="d-flex flex-wrap gap-2 mt-3" th:if="${!lookbook.galleryList.isEmpty()}">
+                <button type="button" class="p-0 border-0 bg-transparent lookbook-thumb-btn"
+                        th:attr="data-look-img=${lookbook.coverImageUrl}">
+                    <img th:src="${lookbook.coverImageUrl}" alt="Ảnh chính"
+                         class="rounded border" style="width:72px;height:90px;object-fit:cover">
+                </button>
+                <button type="button" class="p-0 border-0 bg-transparent lookbook-thumb-btn"
+                        th:each="imgUrl : ${lookbook.galleryList}"
+                        th:attr="data-look-img=${imgUrl}">
+                    <img th:src="${imgUrl}" alt="Ảnh phối đồ"
+                         class="rounded border" style="width:72px;height:90px;object-fit:cover">
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Shop The Look Interactive Product List -->
+        <div class="col-lg-6">
+            <span class="nep-eyebrow" th:text="${lookbook.season ?: 'MUA TRỌN BỘ'}">MUA TRỌN BỘ</span>
+            <h1 class="font-display h2 mb-2" th:text="${lookbook.title}">PHONG CÁCH CÔNG SỞ</h1>
+            <p class="text-muted mb-2" th:if="${lookbook.subtitle}" th:text="${lookbook.subtitle}"></p>
+            <p class="small text-secondary mb-4" th:if="${lookbook.description}" th:text="${lookbook.description}"></p>
+
+            <!-- Branch Selector for whole outfit -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 rounded bg-ivory border mb-4">
+                <div class="small fw-semibold">
+                    <i class="bi bi-shop me-1 text-accent"></i>Kiểm tra tồn kho tại chi nhánh:
+                </div>
+                <select id="stlBranchSelect" class="form-select form-select-sm" style="max-width:240px" aria-label="Chọn chi nhánh">
+                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}"
+                            th:selected="${b.id == preferredBranchId}">Chi nhánh</option>
+                </select>
+            </div>
+
+            <div class="text-muted small py-4 text-center border rounded" th:if="${entries.isEmpty()}">
+                Bộ sưu tập này chưa liên kết sản phẩm nào.
+            </div>
+
+            <!-- Outfit Items -->
+            <div class="d-flex flex-column gap-3 mb-4" id="stlItemsContainer" th:unless="${entries.isEmpty()}">
+                <div class="nep-stl-item-card" th:each="entry, st : ${entries}" th:attr="data-stl-card=${st.index}">
+                    <div class="d-flex gap-3">
+                        <div class="position-relative flex-shrink-0">
+                            <span class="badge bg-dark position-absolute top-0 start-0 m-1" style="font-size:.65rem"
+                                  th:text="${st.index + 1}">1</span>
+                            <a th:href="@{/products/{slug}(slug=${entry.detail.product.slug})}">
+                                <img th:src="${entry.detail.product.imageUrl ?: '/images/no-image.svg'}"
+                                     th:alt="${entry.detail.product.name}"
+                                     th:attr="data-stl-img=${st.index}"
+                                     class="rounded border" style="width:88px;height:110px;object-fit:cover">
+                            </a>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <a th:href="@{/products/{slug}(slug=${entry.detail.product.slug})}"
+                                       class="fw-semibold text-decoration-none text-dark d-block"
+                                       th:text="${entry.detail.product.name}">Tên sản phẩm</a>
+                                    <div class="small text-muted" th:if="${entry.stylingNote}" th:text="${entry.stylingNote}">Ghi chú phối đồ</div>
+                                </div>
+                                <label class="form-check mb-0" title="Chọn vào bộ mua cùng">
+                                    <input type="checkbox" class="form-check-input stl-select-check" checked
+                                           th:attr="data-idx=${st.index}">
+                                </label>
+                            </div>
+
+                            <div class="mt-1 mb-2 d-flex align-items-baseline gap-2">
+                                <strong th:classappend="${entry.detail.product.onSale} ? 'text-danger'"
+                                        th:insert="~{layout/base :: vnd(${entry.detail.product.price})}"></strong>
+                                <span class="small text-muted text-decoration-line-through" th:if="${entry.detail.product.onSale}"
+                                      th:insert="~{layout/base :: vnd(${entry.detail.product.originalPrice})}"></span>
+                            </div>
+
+                            <!-- Color & Size selectors -->
+                            <div class="row g-2 align-items-center">
+                                <div class="col-6">
+                                    <select class="form-select form-select-sm stl-color-select" th:attr="data-idx=${st.index}" aria-label="Chọn màu">
+                                        <option th:each="c : ${entry.detail.colors}" th:value="${c}" th:text="${c}">Màu</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <select class="form-select form-select-sm stl-size-select" th:attr="data-idx=${st.index}" aria-label="Chọn size">
+                                        <option th:each="s : ${entry.detail.sizes}" th:value="${s}" th:text="${s}">Size</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+                                <span class="small stl-stock-badge" th:attr="data-stock-idx=${st.index}">Đang kiểm tra tồn kho...</span>
+                                <button type="button" class="btn btn-outline-dark btn-sm stl-add-single"
+                                        sec:authorize="hasRole('CUSTOMER')"
+                                        th:attr="data-idx=${st.index}">
+                                    <i class="bi bi-bag-plus me-1"></i>Thêm món này
+                                </button>
+                                <a class="btn btn-outline-dark btn-sm"
+                                   sec:authorize="!isAuthenticated()"
+                                   th:href="@{/auth/login(next=@{/lookbook/{slug}(slug=${lookbook.slug})})}">
+                                    Đăng nhập để mua
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Batch Add To Cart Action -->
+            <div class="p-3 rounded border bg-ivory" th:unless="${entries.isEmpty()}">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="small text-muted">Tổng tạm tính (<span id="stlSelectedCount">0</span> món đã chọn)</span>
+                    <strong class="fs-5" id="stlTotalPrice">0 ₫</strong>
+                </div>
+                <button type="button" id="stlAddAllBtn" class="btn btn-dark btn-lg w-100"
+                        sec:authorize="hasRole('CUSTOMER')">
+                    <i class="bi bi-bag-check me-2"></i>Thêm các món đã chọn vào giỏ hàng
+                </button>
+                <a class="btn btn-dark btn-lg w-100"
+                   sec:authorize="!isAuthenticated()"
+                   th:href="@{/auth/login(next=@{/lookbook/{slug}(slug=${lookbook.slug})})}">
+                    Đăng nhập để mua trọn bộ phối đồ
+                </a>
+                <div sec:authorize="hasAnyRole('ADMIN','BRANCH_MANAGER','STAFF')" class="small text-muted text-center">
+                    Tài khoản nhân viên không thể đặt hàng. Hãy đăng nhập bằng tài khoản khách hàng để trải nghiệm Mua trọn bộ.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Other Lookbooks -->
+    <section class="mt-5 pt-5 border-top" th:if="${otherLookbooks != null and !otherLookbooks.isEmpty()}">
+        <div class="nep-section-head">
+            <div>
+                <span class="nep-eyebrow">Khám phá thêm</span>
+                <h2 class="section-heading">Các bộ phối đồ khác</h2>
+            </div>
+            <a class="nep-link-more" th:href="@{/lookbook}">Tất cả bộ phối</a>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4" th:each="lb : ${otherLookbooks}">
+                <a class="nep-lookbook-card" th:href="@{/lookbook/{slug}(slug=${lb.slug})}">
+                    <div class="nep-lookbook-media">
+                        <img th:src="${lb.coverImageUrl ?: '/images/banners/trang-chu-bo-suu-tap.jpg'}"
+                             th:alt="${lb.title}" loading="lazy">
+                        <span class="nep-lookbook-pill">Mua trọn bộ</span>
+                    </div>
+                    <h3 class="h5 font-display mb-1" th:text="${lb.title}">Bộ phối đồ</h3>
+                    <p class="small text-muted mb-0" th:text="${lb.subtitle}"></p>
+                </a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+
+<script th:inline="javascript">
+    (() => {
+        const STL_DATA = /*[[${entries.![ { 'price': detail.product.price, 'variants': detail.variants, 'colors': detail.colorMedia != null ? detail.colorMedia.colors : {} } ]}]]*/ [];
+        const branchSelect = document.getElementById('stlBranchSelect');
+        const addAllBtn = document.getElementById('stlAddAllBtn');
+        const countEl = document.getElementById('stlSelectedCount');
+        const totalEl = document.getElementById('stlTotalPrice');
+
+        // Gallery thumbnails swap main look image
+        document.querySelectorAll('.lookbook-thumb-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const url = btn.dataset.lookImg;
+                const main = document.getElementById('lookbookMainImg');
+                if (main && url) main.src = url;
+            });
+        });
+
+        // Hotspot click highlights corresponding product card
+        document.querySelectorAll('.nep-stl-hotspot').forEach(pin => {
+            pin.addEventListener('click', () => {
+                const idx = pin.dataset.hotspotIdx;
+                document.querySelectorAll('.nep-stl-hotspot').forEach(p => p.classList.remove('is-active'));
+                document.querySelectorAll('.nep-stl-item-card').forEach(c => c.classList.remove('is-highlighted'));
+                pin.classList.add('is-active');
+                const card = document.querySelector(`[data-stl-card="${idx}"]`);
+                if (card) {
+                    card.classList.add('is-highlighted');
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
+        });
+
+        function findVariant(idx) {
+            const item = STL_DATA[idx];
+            if (!item) return null;
+            const color = document.querySelector(`.stl-color-select[data-idx="${idx}"]`)?.value;
+            const size = document.querySelector(`.stl-size-select[data-idx="${idx}"]`)?.value;
+            return (item.variants || []).find(v => v.color === color && v.size === size) || null;
+        }
+
+        function stockAtBranch(variant, branchId) {
+            if (!variant || !variant.byBranch) return 0;
+            return Number(variant.byBranch[String(branchId)] ?? variant.byBranch[branchId] ?? 0);
+        }
+
+        function refreshState() {
+            const branchId = branchSelect ? Number(branchSelect.value) : null;
+            let selectedCount = 0;
+            let totalPrice = 0;
+
+            STL_DATA.forEach((item, idx) => {
+                const selectedColor = document.querySelector(`.stl-color-select[data-idx="${idx}"]`)?.value;
+                const imgEl = document.querySelector(`[data-stl-img="${idx}"]`);
+                if (imgEl && selectedColor && Array.isArray(item.colors)) {
+                    const matchedCol = item.colors.find(c => c.name === selectedColor);
+                    if (matchedCol && matchedCol.primaryImageUrl) {
+                        imgEl.src = matchedCol.primaryImageUrl;
+                    }
+                }
+                const variant = findVariant(idx);
+                const qty = variant && branchId ? stockAtBranch(variant, branchId) : (variant ? variant.total : 0);
+                const badge = document.querySelector(`[data-stock-idx="${idx}"]`);
+                const singleBtn = document.querySelector(`.stl-add-single[data-idx="${idx}"]`);
+                const check = document.querySelector(`.stl-select-check[data-idx="${idx}"]`);
+
+                if (badge) {
+                    if (!variant) {
+                        badge.className = 'small text-danger';
+                        badge.textContent = 'Không có tổ hợp màu/size này';
+                    } else if (qty > 0) {
+                        badge.className = 'small text-accent fw-medium';
+                        badge.textContent = `Còn ${qty} sản phẩm tại chi nhánh này`;
+                    } else {
+                        badge.className = 'small text-danger fw-medium';
+                        badge.textContent = 'Hết hàng tại chi nhánh này';
+                    }
+                }
+                if (singleBtn) singleBtn.disabled = !variant || qty <= 0;
+                if (check) {
+                    if (!variant || qty <= 0) {
+                        check.checked = false;
+                        check.disabled = true;
+                    } else {
+                        check.disabled = false;
+                    }
+                    if (check.checked) {
+                        selectedCount++;
+                        totalPrice += Number(item.price || 0);
+                    }
+                }
+            });
+
+            if (countEl) countEl.textContent = selectedCount;
+            if (totalEl) totalEl.textContent = totalPrice.toLocaleString('vi-VN') + ' ₫';
+            if (addAllBtn) addAllBtn.disabled = selectedCount === 0;
+        }
+
+        async function postBatch(items) {
+            const csrf = window.fcCsrf ? window.fcCsrf() : { header: 'X-XSRF-TOKEN', token: '' };
+            const res = await fetch('/api/cart/batch', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    [csrf.header]: csrf.token
+                },
+                body: JSON.stringify({ items })
+            });
+            if (res.status === 401 || res.status === 403) {
+                location.href = '/auth/login?next=' + encodeURIComponent(location.pathname);
+                return;
+            }
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+                window.fcToast?.(data.message || 'Đã thêm vào giỏ hàng', 'success');
+                const badge = document.getElementById('cartCount');
+                if (badge && data.cartCount != null) {
+                    badge.textContent = data.cartCount;
+                    badge.classList.remove('d-none');
+                }
+            } else {
+                window.fcToast?.(data.message || 'Không thể thêm vào giỏ hàng', 'error');
+            }
+        }
+
+        document.querySelectorAll('.stl-color-select, .stl-size-select, .stl-select-check').forEach(el => {
+            el.addEventListener('change', refreshState);
+        });
+        branchSelect?.addEventListener('change', refreshState);
+
+        document.querySelectorAll('.stl-add-single').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idx = Number(btn.dataset.idx);
+                const variant = findVariant(idx);
+                const branchId = branchSelect ? Number(branchSelect.value) : null;
+                if (!variant) return;
+                postBatch([{ variantId: variant.variantId, quantity: 1, branchId }]);
+            });
+        });
+
+        addAllBtn?.addEventListener('click', () => {
+            const branchId = branchSelect ? Number(branchSelect.value) : null;
+            const items = [];
+            STL_DATA.forEach((_, idx) => {
+                const check = document.querySelector(`.stl-select-check[data-idx="${idx}"]`);
+                if (check && check.checked) {
+                    const v = findVariant(idx);
+                    if (v) items.push({ variantId: v.variantId, quantity: 1, branchId });
+                }
+            });
+            if (items.length) postBatch(items);
+        });
+
+        refreshState();
+    })();
+</script>
+</body>
+</html>

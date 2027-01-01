@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!-- Fragment dùng chung cho Storefront NẾP -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf?.token}">
+    <meta name="_csrf_header" th:content="${_csrf?.headerName}">
+    <title th:text="${title} + ' | NẾP'">NẾP</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Cormorant+Garamond:ital,wght@0,600;1,500;1,600&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/app.js}"></script>
+</head>
+<body>
+
+<!-- Storefront Header: Announcement Bar + Sticky Editorial Navigation -->
+<div th:fragment="navbar">
+    <div class="fc-announcement">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <label class="d-flex align-items-center gap-2 mb-0">
+                <i class="bi bi-geo-alt"></i>
+                <span class="d-none d-md-inline">Chi nhánh gần bạn:</span>
+                <select id="branchPicker" class="branch-picker" aria-label="Chi nhánh cửa hàng gần bạn">
+                    <option value="">Tất cả chi nhánh</option>
+                    <option th:each="b : ${navBranches}" th:value="${b.id}" th:text="${b.name}"
+                            th:selected="${b.id == preferredBranchId}">Chi nhánh</option>
+                </select>
+            </label>
+            <div class="d-none d-lg-flex align-items-center gap-2 text-muted">
+                <span>Miễn phí giao hàng đơn từ 500.000 ₫ · Ưu đãi thành viên mới 10%</span>
+                <button type="button" id="topOpenPromoBtn" class="nep-top-promo-btn">Nhận ưu đãi</button>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <a th:href="@{/stores}"><i class="bi bi-shop me-1"></i>Cửa hàng</a>
+                <a sec:authorize="hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')" th:href="@{/admin}" class="fw-semibold">
+                    <i class="bi bi-speedometer2 me-1"></i>Vào trang quản trị
+                    <span th:replace="~{layout/base :: pendingBadge}"></span>
+                </a>
+                <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/orders}">
+                    <i class="bi bi-receipt me-1"></i>Đơn mua
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <header class="site-header sticky-top">
+        <div class="container fc-nav-inner">
+            <button class="btn btn-sm btn-outline-secondary d-xl-none" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#mobileNavDrawer" aria-label="Mở menu">
+                <i class="bi bi-list fs-5"></i>
+            </button>
+            <a class="fc-brand" th:href="@{/}">NẾP</a>
+
+            <nav aria-label="Danh mục chính">
+                <ul class="fc-mega-nav">
+                    <li><a class="nep-nav-upper" th:href="@{/}">Trang chủ</a></li>
+                    <li><a class="nep-nav-upper" th:href="@{/products(sort='new')}">Hàng mới về</a></li>
+                    <li><a class="nep-nav-upper" th:href="@{/products(gender='FEMALE')}"
+                           th:classappend="${filter?.gender() != null and filter.gender().name() == 'FEMALE'} ? 'active'">Đồ Nữ</a></li>
+                    <li><a class="nep-nav-upper" th:href="@{/products(gender='MALE')}"
+                           th:classappend="${filter?.gender() != null and filter.gender().name() == 'MALE'} ? 'active'">Đồ Nam</a></li>
+                    <li class="dropdown">
+                        <a href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" class="dropdown-toggle nep-nav-upper"
+                           th:classappend="${filter?.style() != null or category != null} ? 'active'">Bộ sưu tập</a>
+                        <div class="dropdown-menu nep-mega-dropdown">
+                            <div class="row g-4 align-items-stretch">
+                                <div class="col-md-4 border-end">
+                                    <div class="nep-mega-title">Theo phong cách</div>
+                                    <a class="nep-mega-link" th:each="s : ${navStyles}" th:href="@{/products(style=${s})}">
+                                        <span class="fw-semibold d-block" th:text="${s.label}">Công sở</span>
+                                        <span class="small text-muted" th:text="${s.description}">Mô tả</span>
+                                    </a>
+                                    <a class="nep-mega-link text-terracotta fw-semibold mt-2" th:href="@{/products(onSale=true)}">
+                                        Ưu đãi đặc biệt &rarr;
+                                    </a>
+                                </div>
+                                <div class="col-md-5 border-end">
+                                    <div class="nep-mega-title">Theo loại sản phẩm</div>
+                                    <div class="row g-1">
+                                        <div class="col-6" th:each="c : ${navCategories}">
+                                            <a class="nep-mega-link" th:href="@{/products(category=${c.id})}" th:text="${c.name}">Danh mục</a>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                        <a class="small fw-semibold text-decoration-none" th:href="@{/discover}">Gợi ý thông minh &rarr;</a>
+                                        <a class="small text-wine fw-semibold text-decoration-none" th:href="@{/stylist}">Đặt lịch tư vấn &rarr;</a>
+                                        <a class="small text-muted fw-semibold text-decoration-none" th:href="@{/compare}">So sánh</a>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 d-none d-md-flex flex-column">
+                                    <a th:href="@{/products(sort='new')}" class="position-relative d-block rounded overflow-hidden flex-grow-1 text-decoration-none" style="min-height:190px;background:#29231F">
+                                        <img src="/images/banners/banner-xuan-he-2027.jpg" alt="Bộ sưu tập NẾP 2027" class="w-100 h-100" style="object-fit:cover;opacity:.9">
+                                        <div class="position-absolute bottom-0 start-0 end-0 p-2 text-white" style="background:linear-gradient(transparent,rgba(41,35,31,.88))">
+                                            <div style="font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#E8C5B0">Bộ sưu tập</div>
+                                            <div class="small fw-semibold">Hàng mới 2027</div>
+                                        </div>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                    <li><a class="nep-nav-upper" th:href="@{/orders}" sec:authorize="hasRole('CUSTOMER')"><i class="bi bi-receipt me-1"></i>Đơn hàng của tôi</a></li>
+                    <li>
+                        <a class="nep-nav-upper" th:href="@{/chat}" sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')"><i class="bi bi-chat-dots me-1"></i>Chat với cửa hàng</a>
+                        <a class="nep-nav-upper" th:href="@{/admin/chat}" sec:authorize="hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')"><i class="bi bi-chat-dots me-1"></i>Chat với khách hàng</a>
+                    </li>
+                    <li><a class="nep-nav-upper" th:href="@{/about}">Về chúng tôi</a></li>
+                </ul>
+            </nav>
+
+            <form class="fc-search-wrap" th:action="@{/products}" method="get" role="search">
+                <div class="fc-search-box">
+                    <label for="headerSearch" class="visually-hidden">Tìm sản phẩm</label>
+                    <input id="headerSearch" name="q" type="search" th:value="${q}" maxlength="100"
+                           placeholder="Tìm áo, quần, váy..." autocomplete="off">
+                    <button type="submit" aria-label="Tìm kiếm"><i class="bi bi-search"></i></button>
+                </div>
+                <div id="searchSuggestPanel" class="fc-suggest-panel d-none"></div>
+            </form>
+
+            <div class="fc-header-actions">
+                <!-- Chuông thông báo -->
+                <div class="dropdown" sec:authorize="isAuthenticated()">
+                    <a class="fc-icon-btn" href="#" id="notifToggle" role="button" data-bs-toggle="dropdown"
+                       aria-expanded="false" aria-label="Thông báo">
+                        <i class="bi bi-bell"></i>
+                        <span id="notifBadge" class="fc-count-pill d-none">0</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end p-0 notif-menu">
+                        <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                            <span class="small fw-semibold">Thông báo</span>
+                            <a th:href="@{/notifications}" class="small text-muted">Xem tất cả</a>
+                        </div>
+                        <div id="notifList" class="list-group list-group-flush">
+                            <div class="list-group-item small text-muted">Chưa có thông báo.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wishlist -->
+                <a class="fc-icon-btn" sec:authorize="hasRole('CUSTOMER')" th:href="@{/wishlist}" aria-label="Yêu thích">
+                    <i class="bi bi-heart"></i>
+                    <span id="wishlistCount" class="fc-count-pill"
+                          th:classappend="${wishlistCount == null or wishlistCount == 0} ? 'd-none'"
+                          th:text="${wishlistCount ?: 0}">0</span>
+                </a>
+
+                <!-- Giỏ hàng (hiện cho cả khách vãng lai & khách hàng) -->
+                <a class="fc-icon-btn" sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')" th:href="@{/cart}" aria-label="Giỏ hàng">
+                    <i class="bi bi-bag"></i>
+                    <span id="cartCount" class="fc-count-pill"
+                          th:if="${cartCount != null and cartCount > 0}" th:text="${cartCount}">0</span>
+                </a>
+
+                <!-- Tài khoản -->
+                <div class="dropdown" sec:authorize="isAuthenticated()">
+                    <a class="fc-icon-btn dropdown-toggle fs-6" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Tài khoản">
+                        <i class="bi bi-person fs-5"></i>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-hairline">
+                        <li><span class="dropdown-item-text small text-muted" th:text="${#authentication.principal.email()}"></span></li>
+                        <li><a class="dropdown-item small" th:href="@{/profile}"><i class="bi bi-person me-2"></i>Tài khoản của tôi</a></li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item small" th:href="@{/orders}"><i class="bi bi-receipt me-2"></i>Lịch sử đơn hàng</a></li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item small" th:href="@{/circle}"><i class="bi bi-award me-2 text-wine"></i>Thành viên &amp; Giới thiệu</a></li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item small" th:href="@{/wardrobe}"><i class="bi bi-hanger me-2"></i>Tủ đồ cá nhân</a></li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item small" th:href="@{/stylist}"><i class="bi bi-calendar-heart me-2"></i>Lịch hẹn tư vấn</a></li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item small" th:href="@{/wishlist}"><i class="bi bi-heart me-2"></i>Sản phẩm yêu thích</a></li>
+                        <li sec:authorize="hasRole('CUSTOMER')"><a class="dropdown-item small" th:href="@{/chat}"><i class="bi bi-chat-dots me-2"></i>Nhắn tin hỗ trợ</a></li>
+                        <li sec:authorize="hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')"><a class="dropdown-item small" th:href="@{/admin}"><i class="bi bi-speedometer2 me-2"></i>Kênh quản trị</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/auth/logout}" method="post">
+                                <button type="submit" class="dropdown-item small text-danger"><i class="bi bi-box-arrow-right me-2"></i>Đăng xuất</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+
+                <th:block sec:authorize="!isAuthenticated()">
+                    <a class="small fw-medium text-decoration-none" th:href="@{/auth/login}">Đăng nhập</a>
+                    <a class="btn btn-wine btn-sm d-none d-sm-inline-block" th:href="@{/auth/register}">Đăng ký</a>
+                </th:block>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Offcanvas -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileNavDrawer" aria-labelledby="mobileNavLabel">
+        <div class="offcanvas-header border-bottom">
+            <span class="fc-brand fs-5" id="mobileNavLabel">NẾP</span>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column gap-2">
+            <a class="nav-link py-2 border-bottom fw-semibold" th:href="@{/}">Trang chủ</a>
+            <a class="nav-link py-2 border-bottom fw-medium" th:href="@{/products(sort='new')}">Hàng mới về</a>
+            <div class="row g-2 py-2 border-bottom">
+                <div class="col-6"><a class="btn btn-outline-dark btn-sm w-100" th:href="@{/products(gender='FEMALE')}">Đồ Nữ</a></div>
+                <div class="col-6"><a class="btn btn-outline-dark btn-sm w-100" th:href="@{/products(gender='MALE')}">Đồ Nam</a></div>
+            </div>
+            <a class="nav-link py-2 border-bottom fw-medium" th:href="@{/orders}" sec:authorize="hasRole('CUSTOMER')"><i class="bi bi-receipt me-1"></i>Đơn hàng của tôi</a>
+            <a class="nav-link py-2 border-bottom fw-medium" th:href="@{/chat}" sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')"><i class="bi bi-chat-dots me-1"></i>Chat với cửa hàng</a>
+            <a class="nav-link py-2 border-bottom fw-medium" th:href="@{/admin/chat}" sec:authorize="hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')"><i class="bi bi-chat-dots me-1"></i>Chat với khách hàng</a>
+            <a class="nav-link py-2 border-bottom fw-medium" th:href="@{/products}">Tất cả sản phẩm</a>
+            <div class="small text-muted mt-2 text-uppercase" style="letter-spacing:.08em">Bộ sưu tập</div>
+            <a class="nav-link py-2 border-bottom" th:each="s : ${navStyles}"
+               th:href="@{/products(style=${s})}" th:text="${s.label}">Công sở</a>
+            <div class="small text-muted mt-2 text-uppercase" style="letter-spacing:.08em">Loại đồ</div>
+            <a class="nav-link py-2 border-bottom" th:each="c : ${navCategories}"
+               th:href="@{/products(category=${c.id})}" th:text="${c.name}">Danh mục</a>
+            <a class="nav-link py-2 border-bottom text-danger fw-medium" th:href="@{/products(onSale=true)}">Sản phẩm ưu đãi</a>
+            <a class="nav-link py-2 border-bottom" th:href="@{/about}">Về chúng tôi</a>
+            <a class="nav-link py-2 border-bottom" th:href="@{/stores}">Hệ thống cửa hàng</a>
+            <th:block sec:authorize="!isAuthenticated()">
+                <div class="mt-3 d-grid gap-2">
+                    <a class="btn btn-dark" th:href="@{/auth/login}">Đăng nhập</a>
+                    <a class="btn btn-outline-dark" th:href="@{/auth/register}">Đăng ký</a>
+                </div>
+            </th:block>
+        </div>
+    </div>
+</div>
+
+<!-- Header rút gọn cho trang thanh toán -->
+<header th:fragment="checkoutHeader(title)" class="checkout-header">
+    <div class="container d-flex align-items-center gap-3 py-3">
+        <a class="fc-brand fs-5" th:href="@{/}">NẾP</a>
+        <span class="checkout-header-title" th:text="${title}">Thanh toán</span>
+        <a class="ms-auto small text-decoration-none" th:href="@{/cart}"><i class="bi bi-arrow-left me-1"></i>Quay lại giỏ hàng</a>
+    </div>
+</header>
+
+<!-- Menu admin legacy fallback (nếu trang cũ gọi adminNav) -->
+<ul th:fragment="adminNav(active)" class="nav nav-pills mb-4 flex-wrap gap-1 d-none"></ul>
+
+<!-- Phân trang -->
+<nav th:fragment="pagination(page)" th:if="${page.totalPages > 1}" aria-label="Phân trang" class="mt-4">
+    <ul class="pagination flex-wrap justify-content-center mb-0">
+        <li class="page-item" th:classappend="${page.first} ? 'disabled'">
+            <a class="page-link" th:href="${pageBaseUrl + 'page=' + (page.number - 1)}" aria-label="Trang trước">&laquo;</a>
+        </li>
+        <!-- Trang đầu, trang cuối và hai trang kề; chỗ bị lược thay bằng dấu ba chấm -->
+        <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}" th:with="cach=${i > page.number ? i - page.number : page.number - i}">
+            <li class="page-item" th:if="${cach <= 1 or i == 0 or i == page.totalPages - 1}" th:classappend="${i == page.number} ? 'active'"
+                th:aria-current="${i == page.number} ? 'page'">
+                <a class="page-link" th:href="${pageBaseUrl + 'page=' + i}" th:text="${i + 1}">1</a>
+            </li>
+            <li class="page-item disabled" th:if="${cach == 2 and i != 0 and i != page.totalPages - 1}"><span class="page-link" aria-hidden="true">…</span></li>
+        </th:block>
+        <li class="page-item" th:classappend="${page.last} ? 'disabled'">
+            <a class="page-link" th:href="${pageBaseUrl + 'page=' + (page.number + 1)}" aria-label="Trang sau">&raquo;</a>
+        </li>
+    </ul>
+</nav>
+
+<!-- Badge đơn chờ xác nhận -->
+<span th:fragment="pendingBadge" th:if="${pendingOrders != null}" class="badge rounded-pill count-badge pending-badge ms-1"
+      th:classappend="${pendingOrders == 0} ? 'd-none'" th:attr="data-pending=${pendingOrders}" th:text="${pendingOrders}">0</span>
+
+<!-- Định dạng tiền VND -->
+<span th:fragment="vnd(amount)" class="text-nowrap"
+      th:text="${amount != null ? #numbers.formatInteger(amount, 1, 'POINT') + ' ₫' : '0 ₫'}"></span>
+
+<!-- Badge trạng thái -->
+<span th:fragment="statusBadge(s)" class="fc-badge" th:classappend="${s.badge}" th:text="${s.label}"></span>
+
+<!-- Thông báo dùng chung -->
+<th:block th:fragment="alerts">
+    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" th:if="${param.saved}" role="status">
+        <i class="bi bi-check-circle me-2"></i>Đã lưu.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+    <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm" th:if="${toast}" role="status">
+        <i class="bi bi-check-circle me-2"></i><span th:text="${toast}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+    </div>
+    <div class="alert alert-danger border-0 shadow-sm" th:if="${error}" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i><span th:text="${error}"></span>
+    </div>
+</th:block>
+
+<!-- Editorial Footer + Quick View Modal -->
+<th:block th:fragment="footer">
+    <div class="modal fade" id="quickViewModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-body p-4" id="quickViewBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="container py-5">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="brand-footer mb-3">NẾP</div>
+                    <p class="small text-muted mb-3">
+                        Thời trang đương đại cho nhịp sống hiện đại. Trải nghiệm mua sắm trực tuyến và nhận hàng trực tiếp tại 3 chi nhánh NẾP trên 3 miền Bắc · Trung · Nam.
+                    </p>
+                    <ul class="list-unstyled small text-muted mb-0 d-flex flex-column gap-1">
+                        <li><i class="bi bi-check2 me-2 text-terracotta"></i>Đổi trả linh hoạt trong 14 ngày</li>
+                        <li><i class="bi bi-check2 me-2 text-terracotta"></i>Miễn phí giao hàng cho đơn từ 500.000 ₫</li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <div class="text-dark small fw-semibold mb-3">Mua sắm</div>
+                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+                        <li><a th:href="@{/products(sort='new')}">Hàng mới về</a></li>
+                        <li><a th:href="@{/products(gender='FEMALE')}">Đồ Nữ</a></li>
+                        <li><a th:href="@{/products(gender='MALE')}">Đồ Nam</a></li>
+                        <li><a th:href="@{/products(onSale=true)}">Ưu đãi</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <div class="text-dark small fw-semibold mb-3">Thương hiệu &amp; Hỗ trợ</div>
+                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+                        <li><a th:href="@{/about}">Về NẾP</a></li>
+                        <li><a th:href="@{/stores}">Hệ thống cửa hàng</a></li>
+                        <li><a th:href="@{/orders}">Theo dõi đơn hàng</a></li>
+                        <li><a th:href="@{/profile}">Tài khoản và địa chỉ</a></li>
+                        <li sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')"><a th:href="@{/chat}">Chat với cửa hàng</a></li>
+                        <li sec:authorize="hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')"><a th:href="@{/admin/chat}">Chat với khách hàng</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-4">
+                    <div class="text-dark small fw-semibold mb-3">Hệ thống 3 chi nhánh</div>
+                    <div class="row g-2 small">
+                        <div class="col-sm-6" th:each="b : ${navBranches}">
+                            <div class="text-dark fw-medium" th:text="${b.name}">Chi nhánh</div>
+                            <div class="text-muted" style="font-size:.76rem" th:text="${b.city ?: b.address}">Thành phố</div>
+                        </div>
+                    </div>
+                    <a th:href="@{/stores}" class="small text-terracotta fw-semibold d-inline-block mt-3">
+                        Tìm cửa hàng gần bạn &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="border-top py-3">
+            <div class="container d-flex flex-wrap justify-content-between align-items-center small text-muted gap-2">
+                <span>&copy; 2027 NẾP · Thời trang đương đại</span>
+                <span>3 Miền · 3 Chi nhánh · Hệ thống tồn kho đồng bộ</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Chỉ trang khách có footer này, nên trang quản trị và thanh toán không tải phần chuyển động -->
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js"></script>
+    <script defer th:src="@{/js/motion.js}"></script>
+</th:block>
+
+<th:block th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('[data-toggle-password]');
+            if (!btn) return;
+            const input = document.getElementById(btn.getAttribute('data-toggle-password'));
+            if (!input) return;
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            const icon = btn.querySelector('i');
+            if (icon) icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    </script>
+    <th:block sec:authorize="isAuthenticated()">
+        <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+        <script th:src="@{/js/ws-client.js}"></script>
+        <script th:src="@{/js/notifications.js}"></script>
+    </th:block>
+    <script sec:authorize="hasRole('CUSTOMER')">window.FC_IS_CUSTOMER = true;</script>
+    <script sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')" th:src="@{/js/chat-widget.js}"></script>
+</th:block>
+</body>
+</html>

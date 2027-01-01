@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Chiến dịch &amp; Bộ ảnh phối đồ')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('campaigns')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý Chiến dịch &amp; Bộ ảnh phối đồ', 'Chiến dịch &amp; Phối đồ')}"></header>
+
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <!-- Storage Status Banner -->
+            <div class="alert small d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4"
+                 th:classappend="${cloudinaryConfigured} ? 'alert-success' : 'alert-light border'">
+                <div>
+                    <i class="bi me-1" th:classappend="${cloudinaryConfigured} ? 'bi-cloud-check text-success' : 'bi-hdd text-secondary'"></i>
+                    <strong th:text="${cloudinaryConfigured} ? 'Cloudinary đã kết nối:' : 'Chế độ lưu trữ cục bộ (Local Fallback):'"></strong>
+                    <span th:if="${cloudinaryConfigured}">Ảnh và video campaign sẽ được tải trực tiếp lên Cloudinary CDN.</span>
+                    <span th:unless="${cloudinaryConfigured}">Chưa đặt <code>CLOUDINARY_CLOUD_NAME</code> trong <code>application-local.yml</code> — ảnh &amp; video upload được lưu an toàn tại <code>/uploads</code>.</span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/}" target="_blank" class="btn btn-sm btn-outline-dark">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>Xem trang chủ
+                    </a>
+                    <a th:href="@{/lookbook}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-images me-1"></i>Xem trang phối đồ
+                    </a>
+                </div>
+            </div>
+
+            <!-- Section 1: Campaign Management -->
+            <div class="section-card p-4 mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="section-title mb-1">Chiến dịch quảng cáo &amp; Video đầu trang</h2>
+                        <p class="small text-muted mb-0">Quản lý video chiến dịch đầu trang chủ, ảnh bìa theo mùa và lịch hiển thị.</p>
+                    </div>
+                    <a th:href="@{/admin/campaigns/new}" class="btn btn-dark btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i>Tạo chiến dịch mới
+                    </a>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Thứ tự</th>
+                            <th>Chiến dịch</th>
+                            <th>Loại</th>
+                            <th>Media</th>
+                            <th>Lịch hiển thị</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${campaigns}">
+                            <td><span class="badge bg-light text-dark border" th:text="${c.displayOrder}">0</span></td>
+                            <td>
+                                <div class="fw-semibold" th:text="${c.title}">Tiêu đề</div>
+                                <div class="small text-muted" th:text="${c.subtitle}">Tiêu đề phụ</div>
+                            </td>
+                            <td>
+                                <span class="fc-badge fc-badge-info" th:text="${c.campaignType.label}">Hero Video</span>
+                            </td>
+                            <td class="small">
+                                <span class="badge bg-dark me-1" th:if="${c.videoUrl != null}"><i class="bi bi-camera-video me-1"></i>Video</span>
+                                <span class="badge bg-secondary me-1" th:if="${c.posterUrl != null}">Poster</span>
+                                <span class="badge bg-secondary" th:if="${c.bannerUrl != null}">Banner</span>
+                            </td>
+                            <td class="small text-muted">
+                                <div th:if="${c.startDate == null and c.endDate == null}">Luôn hiển thị</div>
+                                <div th:if="${c.startDate != null}" th:text="'Từ: ' + ${#temporals.format(c.startDate, 'dd/MM/yyyy HH:mm')}"></div>
+                                <div th:if="${c.endDate != null}" th:text="'Đến: ' + ${#temporals.format(c.endDate, 'dd/MM/yyyy HH:mm')}"></div>
+                            </td>
+                            <td>
+                                <span class="fc-badge" th:classappend="${c.active} ? 'fc-badge-success' : 'fc-badge-muted'"
+                                      th:text="${c.active} ? 'Đang bật' : 'Đang tắt'">Đang bật</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/admin/campaigns/{id}/edit(id=${c.id})}" class="btn btn-sm btn-outline-dark">Sửa</a>
+                                <form th:action="@{/admin/campaigns/{id}/toggle(id=${c.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                            th:text="${c.active} ? 'Tắt' : 'Bật'">Tắt</button>
+                                </form>
+                                <form th:action="@{/admin/campaigns/{id}/delete(id=${c.id})}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa chiến dịch này?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${campaigns.isEmpty()}">
+                            <td colspan="7" class="text-center text-muted py-4">Chưa có chiến dịch nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Section 2: Lookbook Management -->
+            <div class="section-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="section-title mb-1">Bộ sưu tập Lookbook &amp; Shop The Look</h2>
+                        <p class="small text-muted mb-0">Liên kết sản phẩm thực tế từ kho vào từng bộ phối đồ editorial.</p>
+                    </div>
+                    <a th:href="@{/admin/lookbooks/new}" class="btn btn-dark btn-sm">
+                        <i class="bi bi-plus-lg me-1"></i>Tạo Lookbook mới
+                    </a>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Thứ tự</th>
+                            <th>Ảnh bìa</th>
+                            <th>Bộ sưu tập</th>
+                            <th>Mùa / Nhãn</th>
+                            <th>Sản phẩm gắn</th>
+                            <th>Trạng thái</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="l : ${lookbooks}">
+                            <td><span class="badge bg-light text-dark border" th:text="${l.displayOrder}">0</span></td>
+                            <td>
+                                <img th:src="${l.coverImageUrl ?: '/images/no-image.svg'}" alt=""
+                                     class="rounded border" style="width:48px;height:60px;object-fit:cover">
+                            </td>
+                            <td>
+                                <a th:href="@{/lookbook/{slug}(slug=${l.slug})}" target="_blank"
+                                   class="fw-semibold text-decoration-none text-dark" th:text="${l.title}">THE OFFICE EDIT</a>
+                                <div class="small text-muted" th:text="${l.subtitle}"></div>
+                            </td>
+                            <td class="small" th:text="${l.season ?: '—'}"></td>
+                            <td><span class="fc-badge fc-badge-primary" th:text="${#lists.size(l.items)} + ' sản phẩm'">0</span></td>
+                            <td>
+                                <span class="fc-badge" th:classappend="${l.active} ? 'fc-badge-success' : 'fc-badge-muted'"
+                                      th:text="${l.active} ? 'Đang bật' : 'Đang tắt'">Đang bật</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a th:href="@{/admin/lookbooks/{id}/edit(id=${l.id})}" class="btn btn-sm btn-outline-dark">Sửa</a>
+                                <form th:action="@{/admin/lookbooks/{id}/toggle(id=${l.id})}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                            th:text="${l.active} ? 'Tắt' : 'Bật'">Tắt</button>
+                                </form>
+                                <form th:action="@{/admin/lookbooks/{id}/delete(id=${l.id})}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa Lookbook này?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${lookbooks.isEmpty()}">
+                            <td colspan="7" class="text-center text-muted py-4">Chưa có Lookbook nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>
