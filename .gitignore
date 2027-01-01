@@ -1,0 +1,15 @@
+target/
+data/
+uploads/
+.idea/
+*.iml
+.vscode/
+.env
+.superpowers/
+
+application-local.yml
+.claude/
+
+graphify-out/
+.playwright-cli/
+application-local.yml*

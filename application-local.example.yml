@@ -1,0 +1,29 @@
+# Sao chép thành application-local.yml (cùng thư mục gốc) rồi điền thông tin máy bạn.
+# File application-local.yml đã nằm trong .gitignore. KHÔNG COMMIT FILE NÀY.
+spring:
+  datasource:
+    username: root
+    password: YOUR_MYSQL_PASSWORD
+  mail:
+    # Cấu hình Gmail SMTP để gửi mã OTP 6 chữ số đặt lại mật khẩu
+    host: smtp.gmail.com
+    port: 587
+    username: YOUR_GMAIL@gmail.com
+    password: YOUR_16_CHAR_APP_PASSWORD
+
+app:
+  jwt:
+    # Sinh bằng PowerShell: [Convert]::ToBase64String((1..48 | % { Get-Random -Max 256 }))
+    secret: YOUR_BASE64_SECRET_AT_LEAST_32_BYTES
+  cloudinary:
+    # Lấy tại Cloudinary Console -> Dashboard (để trống nếu chưa cấu hình)
+    cloud-name: YOUR_CLOUD_NAME
+    api-key: YOUR_API_KEY
+    api-secret: YOUR_API_SECRET
+  payment:
+    vnpay:
+      # Lấy tại VNPay Sandbox Merchant Portal (để trống để chạy chế độ Demo cục bộ)
+      tmn-code: ""
+      hash-secret: ""
+      pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+      return-url: http://localhost:8080/payments/vnpay/return

@@ -1,0 +1,8 @@
+# Profile development: chi tiết log SQL/security để debug
+logging:
+  level:
+    com.fashionchain: DEBUG
+    org.flywaydb: INFO
+app:
+  cookie:
+    secure: false

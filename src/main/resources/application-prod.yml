@@ -1,0 +1,12 @@
+# Profile production: bắt buộc cookie Secure (HTTPS), tắt stacktrace chi tiết
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+app:
+  cookie:
+    secure: true
+logging:
+  level:
+    com.fashionchain: INFO
+    org.springframework.security: WARN
