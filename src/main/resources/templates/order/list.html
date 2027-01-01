@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Đơn hàng của tôi')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4 pb-3 border-bottom">
+        <div>
+            <span class="nep-eyebrow">Đơn hàng của tôi</span>
+            <h1 class="section-heading">Đơn hàng của bạn</h1>
+        </div>
+        <a th:href="@{/products}" class="btn btn-outline-dark btn-sm">Tiếp tục mua sắm</a>
+    </div>
+
+    <div class="alert alert-success border-0 shadow-sm" th:if="${param.placed}">
+        <i class="bi bi-check-circle me-2"></i>Đặt hàng thành công. Bạn lấy hàng ở nhiều chi nhánh nên mỗi chi nhánh là một đơn riêng.
+    </div>
+    <div th:replace="~{layout/base :: alerts}"></div>
+
+    <!-- Status Filter Tabs -->
+    <ul class="nav nav-pills flex-wrap gap-1 mb-4">
+        <li class="nav-item">
+            <a class="nav-link small" th:href="@{/orders}"
+               th:classappend="${activeStatus == null and activeTab != 'returns'} ? 'active bg-dark text-white' : 'text-dark border'">Tất cả</a>
+        </li>
+        <li class="nav-item" th:each="st : ${orderStatuses}">
+            <a class="nav-link small" th:href="@{/orders(status=${st})}" th:text="${st.label}"
+               th:classappend="${activeStatus == st} ? 'active bg-dark text-white' : 'text-dark border'">Trạng thái</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link small" th:href="@{/orders(tab='returns')}"
+               th:classappend="${activeTab == 'returns'} ? 'active bg-dark text-white' : 'text-dark border'">
+                Đổi / Trả hàng <span class="badge bg-secondary ms-1" th:if="${returns != null and !returns.isEmpty()}" th:text="${#lists.size(returns)}">0</span>
+            </a>
+        </li>
+    </ul>
+
+    <!-- Returns Tab -->
+    <th:block th:if="${activeTab == 'returns'}">
+        <div class="fc-empty" th:if="${returns == null or returns.isEmpty()}">
+            <i class="bi bi-arrow-return-left d-block mb-3"></i>
+            <h2 class="h5 fw-semibold">Chưa có yêu cầu đổi / trả hàng</h2>
+            <p class="small text-muted mb-0">Bạn có thể gửi yêu cầu đổi trả trong trang chi tiết đơn hàng đã giao.</p>
+        </div>
+        <div class="d-flex flex-column gap-3" th:if="${returns != null and !returns.isEmpty()}">
+            <div class="section-card p-3 p-md-4" th:each="r : ${returns}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom">
+                    <div>
+                        <strong class="font-monospace" th:text="${r.code}"></strong>
+                        <span class="small text-muted ms-2">Đơn: <a th:href="@{/orders/{id}(id=${r.order.id})}" th:text="${r.order.code}"></a></span>
+                    </div>
+                    <span th:replace="~{layout/base :: statusBadge(${r.status})}"></span>
+                </div>
+                <div class="small text-secondary mb-1" th:text="${r.type.label + ' — ' + r.reason}"></div>
+                <div class="small text-muted" th:if="${r.adminNote != null}" th:text="'Phản hồi từ NẾP: ' + ${r.adminNote}"></div>
+            </div>
+        </div>
+    </th:block>
+
+    <!-- Orders Tab -->
+    <th:block th:unless="${activeTab == 'returns'}">
+        <div class="fc-empty" th:if="${orders.isEmpty()}">
+            <i class="bi bi-receipt d-block mb-3"></i>
+            <h2 class="h5 fw-semibold">Chưa có đơn hàng nào ở mục này</h2>
+            <p class="small text-muted mb-3">Đặt xong, đơn sẽ hiện ở đây để bạn theo dõi từng bước xử lý.</p>
+            <a class="btn btn-dark btn-sm" th:href="@{/products}">Xem sản phẩm</a>
+        </div>
+
+        <div class="d-flex flex-column gap-3" th:if="${!orders.isEmpty()}">
+            <div class="section-card p-3 p-md-4" th:each="o : ${orders.content}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-3">
+                        <a class="fw-bold font-monospace text-decoration-none" th:href="@{/orders/{id}(id=${o.id})}" th:text="${o.code}"></a>
+                        <span class="small text-muted"><i class="bi bi-shop me-1"></i><span th:text="${o.branch.name}"></span></span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span th:replace="~{layout/base :: statusBadge(${o.status})}"></span>
+                        <span th:replace="~{layout/base :: statusBadge(${o.paymentStatus})}"></span>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                    <div class="text-muted">
+                        Ngày đặt: <span th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}"></span> ·
+                        <span th:text="${o.deliveryMethod.label}"></span> · <span th:text="${o.paymentMethod.label}"></span>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="me-2">Tổng tiền: <strong class="fs-6"><span th:replace="~{layout/base :: vnd(${o.grandTotal})}"></span></strong></span>
+                        <a class="btn btn-sm btn-outline-dark" th:href="@{/orders/{id}(id=${o.id})}">Xem chi tiết</a>
+                        <form th:action="@{/orders/{id}/reorder(id=${o.id})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">Mua lại</button>
+                        </form>
+                        <form th:if="${o.payable}" th:action="@{/orders/{id}/pay(id=${o.id})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-accent">Thanh toán</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div th:replace="~{layout/base :: pagination(${orders})}"></div>
+    </th:block>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

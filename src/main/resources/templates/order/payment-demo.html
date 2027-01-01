@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Thanh toán bằng mã QR')}"></head>
+<body>
+<header th:replace="~{layout/base :: checkoutHeader('Thanh toán bằng mã QR')}"></header>
+
+<main class="container py-4 py-md-5" style="max-width:1040px"
+      th:with="exactAmount=${payment.amount != null ? payment.amount.longValue() : 0},
+               transferNote=${'Thanh toan don ' + payment.order.code}">
+    <div class="section-card p-4 p-lg-5">
+        <div class="text-center mb-4 pb-2">
+            <span class="nep-eyebrow">Thanh toán trước · Chuyển khoản QR (MB Bank)</span>
+            <h1 class="h2 font-display mt-1 mb-2">Quét mã QR để thanh toán đơn hàng</h1>
+            <p class="text-muted mb-0">
+                Mã VietQR đã tự động điền chính xác số tiền và nội dung chuyển khoản cho đơn <strong class="font-monospace" th:text="${payment.order.code}"></strong>.
+            </p>
+        </div>
+
+        <div class="row g-4 g-lg-5 align-items-center mb-4">
+            <!-- Cột trái: Mã VietQR cố định MB Bank theo đúng số tiền đơn hàng -->
+            <div class="col-md-5 text-center">
+                <div class="p-3 bg-white border rounded shadow-sm d-inline-block w-100" style="max-width:360px">
+                    <img id="vietQrImage"
+                         th:src="@{'https://img.vietqr.io/image/MB-0936019062-compact2.png'(amount=${exactAmount},addInfo=${transferNote},accountName='NGUYEN BAO NGAN')}"
+                         alt="Mã QR chuyển khoản MB Bank - Nguyễn Bảo Ngân"
+                         class="img-fluid rounded w-100">
+                </div>
+                <div class="small text-muted mt-2">
+                    <i class="bi bi-qr-code-scan me-1 text-wine"></i>Hỗ trợ quét từ mọi app ngân hàng &amp; ví điện tử tại Việt Nam
+                </div>
+            </div>
+
+            <!-- Cột phải: Thông tin chuyển khoản chi tiết -->
+            <div class="col-md-7">
+                <div class="bg-ivory rounded p-4 border d-flex flex-column gap-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Ngân hàng thụ hưởng</span>
+                        <strong class="text-dark">MB Bank (Ngân hàng Quân Đội)</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Chủ tài khoản</span>
+                        <strong class="text-uppercase">NGUYỄN BẢO NGÂN</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Số tài khoản</span>
+                        <span class="d-inline-flex align-items-center gap-2">
+                            <strong class="font-monospace fs-5">0936019062</strong>
+                            <button type="button" class="btn btn-outline-dark btn-sm py-0 px-2" data-copy-text="0936019062" title="Sao chép số tài khoản">
+                                <i class="bi bi-copy"></i>
+                            </button>
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Mã đơn hàng</span>
+                        <strong class="font-monospace" th:text="${payment.order.code}"></strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="text-muted">Chi nhánh xử lý</span>
+                        <span th:text="${payment.order.branch.name}"></span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center gap-2">
+                        <span class="text-muted text-nowrap">Nội dung CK</span>
+                        <span class="d-inline-flex align-items-center gap-2">
+                            <strong class="font-monospace" th:text="${transferNote}"></strong>
+                            <button type="button" class="btn btn-outline-dark btn-sm py-0 px-2" th:attr="data-copy-text=${transferNote}" title="Sao chép nội dung">
+                                <i class="bi bi-copy"></i>
+                            </button>
+                        </span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-1">
+                        <strong class="fs-5">Số tiền thanh toán</strong>
+                        <strong class="text-wine fs-3"><span th:replace="~{layout/base :: vnd(${payment.amount})}"></span></strong>
+                    </div>
+                </div>
+
+                <div class="alert alert-light border mt-3 mb-0">
+                    <i class="bi bi-shield-check text-success me-1"></i>
+                    Mở ứng dụng ngân hàng bất kỳ, quét mã QR bên trái — số tiền
+                    <strong><span th:replace="~{layout/base :: vnd(${payment.amount})}"></span></strong> và nội dung chuyển khoản sẽ tự động điền chính xác.
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-3 pt-4 border-top">
+            <form th:action="@{/payments/demo/{ref}(ref=${payment.transactionRef})}" method="post" class="flex-grow-1">
+                <input type="hidden" name="approve" value="true">
+                <button type="submit" class="btn btn-wine btn-lg w-100">
+                    <i class="bi bi-check-circle me-2"></i>Tôi đã chuyển khoản — Xác nhận thanh toán
+                </button>
+            </form>
+            <form th:action="@{/payments/demo/{ref}(ref=${payment.transactionRef})}" method="post">
+                <input type="hidden" name="approve" value="false">
+                <button type="submit" class="btn btn-outline-danger btn-lg px-4">Hủy giao dịch</button>
+            </form>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+<script>
+    (() => {
+        document.querySelectorAll('[data-copy-text]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const txt = btn.getAttribute('data-copy-text');
+                if (!txt) return;
+                navigator.clipboard?.writeText(txt).then(() => {
+                    btn.innerHTML = '<i class="bi bi-check2 text-success"></i>';
+                    setTimeout(() => { btn.innerHTML = '<i class="bi bi-copy"></i>'; }, 1500);
+                });
+            });
+        });
+    })();
+</script>
+</body>
+</html>

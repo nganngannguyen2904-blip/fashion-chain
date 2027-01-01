@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Chi tiết đơn ' + ${order.code})}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <a th:href="@{/orders}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Lịch sử đơn hàng</a>
+            <h1 class="h3 font-display mb-0 mt-1">Đơn hàng <span class="font-monospace" th:text="${order.code}"></span></h1>
+        </div>
+                <div class="d-flex align-items-center gap-2">
+                    <form th:action="@{/orders/{id}/reorder(id=${order.id})}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-dark">
+                            <i class="bi bi-arrow-repeat me-1"></i>Mua lại
+                        </button>
+                    </form>
+                    <span th:replace="~{layout/base :: statusBadge(${order.status})}"></span>
+                    <span th:replace="~{layout/base :: statusBadge(${order.paymentStatus})}"></span>
+                </div>
+    </div>
+
+    <!-- Order Success Confirmation Card -->
+    <div class="section-card p-4 mb-4 bg-ivory border-dark" th:if="${param.placed}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-dark text-white flex-shrink-0"
+                      style="width:48px;height:48px;font-size:1.4rem">
+                    <i class="bi bi-check2"></i>
+                </span>
+                <div>
+                    <h2 class="h5 font-display mb-1">Đặt hàng thành công!</h2>
+                    <p class="small text-secondary mb-0">
+                        Mã đơn <strong class="font-monospace" th:text="${order.code}"></strong> đã được gửi tới
+                        <strong th:text="${order.branch.name}"></strong>. Bạn có thể theo dõi tiến độ xử lý trực tiếp tại trang này.
+                    </p>
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/orders}" class="btn btn-outline-dark btn-sm">Đơn hàng của tôi</a>
+                <a th:href="@{/products}" class="btn btn-dark btn-sm">Tiếp tục mua sắm</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Visual Step Progress Bar (Giao tận nơi / Nhận tại cửa hàng) -->
+    <div class="section-card p-3 p-md-4 mb-4" th:unless="${order.status.name() == 'CANCELLED'}"
+         th:with="stepIdx=${order.status.name() == 'PENDING' ? 1 : (order.status.name() == 'CONFIRMED' ? 2 : (order.status.name() == 'PROCESSING' ? 3 : (order.status.name() == 'SHIPPING' or order.status.name() == 'DELIVERED' ? 4 : 5)))},
+                  isPickup=${order.deliveryMethod.name() == 'PICKUP'}">
+        <div class="nep-order-stepper" th:style="'--step-progress:' + ${(stepIdx - 1) * 25} + '%'">
+            <div class="nep-step" th:classappend="${stepIdx > 1} ? 'is-done' : (${stepIdx == 1} ? 'is-done is-current' : '')">
+                <span class="nep-step-dot"><i class="bi" th:classappend="${stepIdx > 1} ? 'bi-check-lg' : 'bi-receipt'"></i></span>
+                <span class="nep-step-label">Chờ xác nhận</span>
+            </div>
+            <div class="nep-step" th:classappend="${stepIdx > 2} ? 'is-done' : (${stepIdx == 2} ? 'is-done is-current' : '')">
+                <span class="nep-step-dot"><i class="bi" th:classappend="${stepIdx > 2} ? 'bi-check-lg' : 'bi-patch-check'"></i></span>
+                <span class="nep-step-label">Đã xác nhận</span>
+            </div>
+            <div class="nep-step" th:classappend="${stepIdx > 3} ? 'is-done' : (${stepIdx == 3} ? 'is-done is-current' : '')">
+                <span class="nep-step-dot"><i class="bi" th:classappend="${stepIdx > 3} ? 'bi-check-lg' : 'bi-box-seam'"></i></span>
+                <span class="nep-step-label">Đang chuẩn bị</span>
+            </div>
+            <div class="nep-step" th:classappend="${stepIdx > 4} ? 'is-done' : (${stepIdx == 4} ? 'is-done is-current' : '')">
+                <span class="nep-step-dot">
+                    <i class="bi" th:classappend="${stepIdx > 4} ? 'bi-check-lg' : (${isPickup} ? 'bi-shop' : 'bi-truck')"></i>
+                </span>
+                <span class="nep-step-label" th:text="${isPickup} ? 'Sẵn sàng nhận' : 'Đang giao hàng'">Đang giao hàng</span>
+            </div>
+            <div class="nep-step" th:classappend="${stepIdx >= 5} ? 'is-done is-current' : ''">
+                <span class="nep-step-dot"><i class="bi bi-check-lg"></i></span>
+                <span class="nep-step-label" th:text="${isPickup} ? 'Đã nhận hàng' : 'Hoàn thành'">Hoàn thành</span>
+            </div>
+        </div>
+    </div>
+    <div class="alert alert-success border-0 shadow-sm" th:if="${param.paid}">
+        <i class="bi bi-check-circle me-2"></i>Đã nhận thanh toán của bạn.
+    </div>
+    <div class="alert alert-warning border-0 shadow-sm" th:if="${param.payFailed}">
+        <i class="bi bi-exclamation-triangle me-2"></i>Bạn chưa thanh toán xong. Đơn vẫn được giữ, bấm "Thanh toán lại" khi sẵn sàng.
+    </div>
+    <div class="alert alert-success border-0 shadow-sm" th:if="${returnSaved}" th:text="${returnSaved}"></div>
+    <div class="alert alert-danger border-0 shadow-sm" th:if="${returnError}" th:text="${returnError}"></div>
+    <div th:replace="~{layout/base :: alerts}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Sản phẩm trong đơn -->
+            <div class="section-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <span class="section-title"><i class="bi bi-shop me-1 text-accent"></i><span th:text="${order.branch.name}"></span></span>
+                    <span class="small text-muted" th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Sản phẩm</th><th>Phân loại</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>
+                        <tbody>
+                        <tr th:each="it : ${order.items}">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <img th:src="${it.imageUrl ?: '/images/no-image.svg'}" th:alt="${it.productName}"
+                                         class="rounded border flex-shrink-0" style="width:48px;height:60px;object-fit:cover">
+                                    <div>
+                                        <div class="fw-medium" th:text="${it.productName}"></div>
+                                        <div class="small text-muted font-monospace" th:if="${it.sku != null}" th:text="${it.sku}"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="small text-muted" th:text="${it.color} + ' / ' + ${it.size}"></td>
+                            <td class="text-end"><span th:replace="~{layout/base :: vnd(${it.unitPrice})}"></span></td>
+                            <td class="text-center" th:text="${it.quantity}">1</td>
+                            <td class="text-end fw-semibold"><span th:replace="~{layout/base :: vnd(${it.lineTotal})}"></span></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="border-top pt-3 mt-3 ms-auto" style="max-width:340px">
+                    <div class="summary-row"><span>Tạm tính</span><span th:replace="~{layout/base :: vnd(${order.total})}"></span></div>
+                    <div class="summary-row text-accent" th:if="${order.discountAmount != null and order.discountAmount.signum() > 0}">
+                        <span>Giảm giá (<span th:text="${order.voucherCode}"></span>)</span>
+                        <span>-<span th:replace="~{layout/base :: vnd(${order.discountAmount})}"></span></span>
+                    </div>
+                    <div class="summary-row"><span>Phí vận chuyển</span><span th:replace="~{layout/base :: vnd(${order.shippingFee})}"></span></div>
+                    <div class="summary-row" th:if="${order.giftWrapFee != null and order.giftWrapFee.signum() > 0}">
+                        <span>Phí gói quà NẾP</span><span th:replace="~{layout/base :: vnd(${order.giftWrapFee})}"></span>
+                    </div>
+                    <div class="summary-row fw-bold fs-5 border-top pt-2 mt-2">
+                        <span>Tổng cộng</span><span th:replace="~{layout/base :: vnd(${order.grandTotal})}"></span>
+                    </div>
+                </div>
+
+                <!-- NẾP Gift Mode & Care Passport bar -->
+                <div class="border-top pt-3 mt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small" th:if="${order.gift}">
+                        <span class="badge bg-wine me-1"><i class="bi bi-gift me-1"></i>Đơn quà tặng</span>
+                        <span th:if="${order.giftRecipientName != null}" th:text="'Người nhận: ' + ${order.giftRecipientName}"></span>
+                        <span class="text-muted" th:if="${order.hidePriceOnSlip}"> · Ẩn giá trên phiếu</span>
+                        <div class="text-muted fst-italic mt-1" th:if="${order.giftMessage != null}" th:text="'“' + ${order.giftMessage} + '”'"></div>
+                    </div>
+                    <a th:href="@{/orders/{id}/care-passport(id=${order.id})}" class="btn btn-outline-accent btn-sm ms-auto">
+                        <i class="bi bi-shield-check me-1"></i>Xem Care Passport (Hướng dẫn chăm sóc)
+                    </a>
+                </div>
+            </div>
+
+            <!-- Timeline theo dõi trạng thái đơn -->
+            <div class="section-card p-4 mb-4">
+                <h2 class="section-title mb-3"><i class="bi bi-clock-history me-1 text-accent"></i>Đơn đang ở đâu</h2>
+                <ul class="fc-timeline" th:if="${!history.isEmpty()}">
+                    <li class="fc-timeline-item" th:each="h : ${history}">
+                        <span class="fc-timeline-dot"></span>
+                        <div class="d-flex justify-content-between align-items-baseline gap-2">
+                            <strong class="small" th:text="${h.newStatus.label}">Trạng thái</strong>
+                            <span class="small text-muted" th:text="${#temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        </div>
+                        <div class="small text-secondary" th:if="${h.note != null}" th:text="${h.note}"></div>
+                    </li>
+                </ul>
+                <div class="small text-muted" th:if="${history.isEmpty()}">
+                    Trạng thái hiện tại: <strong th:text="${order.status.label}"></strong>
+                </div>
+            </div>
+
+            <!-- Yêu cầu đổi trả (chỉ đơn DELIVERED / COMPLETED) -->
+            <div class="section-card p-4" th:if="${order.status.name() == 'COMPLETED' or order.status.name() == 'DELIVERED'}">
+                <h2 class="section-title mb-3"><i class="bi bi-arrow-return-left me-1 text-accent"></i>Yêu cầu đổi / trả hàng</h2>
+                <div class="alert alert-light border small mb-3" th:if="${returnableQty == null or returnableQty.isEmpty()}">
+                    <i class="bi bi-check-circle-fill text-success me-1"></i>
+                    Toàn bộ sản phẩm trong đơn hàng này đã được gửi yêu cầu đổi / trả.
+                </div>
+                <form th:if="${returnableQty != null and !returnableQty.isEmpty()}"
+                      th:action="@{/orders/{id}/returns(id=${order.id})}" method="post"
+                      enctype="multipart/form-data" th:object="${returnForm}" class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Sản phẩm</label>
+                        <select class="form-select form-select-sm" th:field="*{orderItemId}" required>
+                            <option th:each="it : ${order.items}"
+                                    th:if="${returnableQty.containsKey(it.id)}"
+                                    th:value="${it.id}"
+                                    th:text="${it.productName + ' (' + it.color + '/' + it.size + ', còn lại: ' + returnableQty[it.id] + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Loại yêu cầu</label>
+                        <select class="form-select form-select-sm" th:field="*{type}">
+                            <option value="RETURN">Trả hàng hoàn tiền</option>
+                            <option value="EXCHANGE">Đổi sản phẩm</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Số lượng</label>
+                        <input type="number" min="1" class="form-control form-control-sm" th:field="*{quantity}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Lý do</label>
+                        <select class="form-select form-select-sm" th:field="*{reason}" required>
+                            <option value="Không vừa kích cỡ">Không vừa kích cỡ</option>
+                            <option value="Sản phẩm lỗi / hỏng">Sản phẩm lỗi / hỏng</option>
+                            <option value="Giao sai mẫu / sai màu">Giao sai mẫu / sai màu</option>
+                            <option value="Không đúng như mô tả">Không đúng như mô tả</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Ảnh sản phẩm (không bắt buộc)</label>
+                        <input type="file" name="proofImage" accept="image/*" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <textarea class="form-control form-control-sm" rows="2" th:field="*{description}"
+                                  placeholder="Sản phẩm bị sao, bạn muốn đổi sang size hay màu nào?" aria-label="Mô tả thêm"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-outline-dark btn-sm">Gửi yêu cầu đổi trả</button>
+                    </div>
+                </form>
+
+                <div th:if="${!orderReturns.isEmpty()}" class="border-top pt-3">
+                    <div class="small fw-semibold mb-3">Tiến độ đổi / trả hàng cho đơn này</div>
+                    <div class="border rounded p-3 p-md-4 mb-3 bg-white" th:each="r : ${orderReturns}"
+                         th:with="rStep=${r.status.name() == 'PENDING' ? 1 : (r.status.name() == 'APPROVED' ? 2 : (r.status.name() == 'RECEIVED' ? 3 : (r.status.name() == 'RESTOCKED' ? 4 : (r.status.name() == 'REFUNDED' ? 5 : 0))))}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <strong class="font-monospace" th:text="${r.code}"></strong>
+                                <span class="text-muted small ms-2" th:text="${r.type.label + ': ' + r.reason}"></span>
+                            </div>
+                            <span th:replace="~{layout/base :: statusBadge(${r.status})}"></span>
+                        </div>
+
+                        <!-- Thanh tiến trình 5 bước đổi trả tự động xanh lá -->
+                        <div class="nep-order-stepper my-3" th:if="${r.status.name() != 'REJECTED'}"
+                             th:style="'--step-progress:' + ${(rStep - 1) * 25} + '%'">
+                            <div class="nep-step" th:classappend="${rStep > 1} ? 'is-done' : (${rStep == 1} ? 'is-done is-current' : '')">
+                                <span class="nep-step-dot"><i class="bi" th:classappend="${rStep > 1} ? 'bi-check-lg' : 'bi-hourglass-split'"></i></span>
+                                <span class="nep-step-label">Chờ tiếp nhận</span>
+                            </div>
+                            <div class="nep-step" th:classappend="${rStep > 2} ? 'is-done' : (${rStep == 2} ? 'is-done is-current' : '')">
+                                <span class="nep-step-dot"><i class="bi" th:classappend="${rStep > 2} ? 'bi-check-lg' : 'bi-patch-check'"></i></span>
+                                <span class="nep-step-label">Đã duyệt · Gửi về</span>
+                            </div>
+                            <div class="nep-step" th:classappend="${rStep > 3} ? 'is-done' : (${rStep == 3} ? 'is-done is-current' : '')">
+                                <span class="nep-step-dot"><i class="bi" th:classappend="${rStep > 3} ? 'bi-check-lg' : 'bi-truck'"></i></span>
+                                <span class="nep-step-label">Hàng đã về kho</span>
+                            </div>
+                            <div class="nep-step" th:classappend="${rStep > 4} ? 'is-done' : (${rStep == 4} ? 'is-done is-current' : '')">
+                                <span class="nep-step-dot"><i class="bi" th:classappend="${rStep > 4} ? 'bi-check-lg' : 'bi-box-seam'"></i></span>
+                                <span class="nep-step-label">Đã kiểm tra kho</span>
+                            </div>
+                            <div class="nep-step" th:classappend="${rStep >= 5} ? 'is-done is-current' : ''">
+                                <span class="nep-step-dot"><i class="bi" th:classappend="${rStep >= 5} ? 'bi-check-lg' : 'bi-cash-coin'"></i></span>
+                                <span class="nep-step-label">Đã hoàn tiền</span>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-danger small py-2 mb-2" th:if="${r.status.name() == 'REJECTED'}">
+                            <i class="bi bi-x-circle me-1"></i>Yêu cầu đổi trả đã bị từ chối.
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small pt-2 border-top text-muted">
+                            <span>Số tiền hoàn dự kiến: <strong class="text-dark"><span th:replace="~{layout/base :: vnd(${r.refundAmount})}"></span></strong></span>
+                            <span th:if="${r.adminNote != null}">Phản hồi cửa hàng: <strong class="text-secondary" th:text="${r.adminNote}"></strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Thông tin nhận hàng + Hành động -->
+        <div class="col-lg-4">
+            <div class="section-card p-4 mb-3">
+                <h2 class="section-title mb-3">Thông tin giao nhận</h2>
+                <div class="small d-flex flex-column gap-2">
+                    <div><strong>Người nhận:</strong> <span th:text="${order.shipName}"></span></div>
+                    <div><strong>Điện thoại:</strong> <span th:text="${order.shipPhone}"></span></div>
+                    <div><strong>Địa chỉ:</strong> <span th:text="${order.shipAddress}"></span></div>
+                    <div><strong>Vận chuyển:</strong> <span th:text="${order.deliveryMethod.label}"></span></div>
+                    <div th:if="${order.trackingCode != null}">
+                        <strong>Mã vận đơn:</strong> <span class="font-monospace" th:text="${order.trackingCode}"></span>
+                    </div>
+                    <div><strong>Thanh toán:</strong> <span th:text="${order.paymentMethod.label}"></span></div>
+                    <div th:if="${order.note != null}"><strong>Ghi chú:</strong> <span th:text="${order.note}"></span></div>
+                </div>
+            </div>
+
+            <form th:if="${order.payable}" th:action="@{/orders/{id}/pay(id=${order.id})}" method="post" class="mb-3">
+                <button type="submit" class="btn btn-accent btn-lg w-100" th:text="${#lists.isEmpty(payments) or payments[0].status.name() == 'PENDING'} ? 'Thanh toán qua VNPay' : 'Thanh toán lại'">Thanh toán</button>
+            </form>
+
+            <div class="section-card p-4" th:if="${order.status.cancellable}">
+                <h2 class="section-title mb-2">Hủy đơn hàng</h2>
+                <p class="small text-muted mb-3">Bạn hủy được khi đơn chưa giao cho bên vận chuyển.</p>
+                <form th:action="@{/orders/{id}/cancel(id=${order.id})}" method="post"
+                      onsubmit="return confirm('Hủy đơn này? Đơn đã hủy không mở lại được.')">
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">Hủy đơn hàng</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

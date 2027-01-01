@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Thông tin đơn dùng chung cho trang khách và trang quản trị -->
+<div th:fragment="summary(order)" class="row g-4">
+    <div class="col-lg-8">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead class="table-light"><tr><th>Sản phẩm</th><th>Phân loại</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>
+                <tbody>
+                <tr th:each="i : ${order.items}">
+                    <td th:text="${i.productName}"></td>
+                    <td th:text="${i.color} + ' / ' + ${i.size}"></td>
+                    <td class="text-end"><span th:replace="~{layout/base :: vnd(${i.unitPrice})}"></span></td>
+                    <td class="text-center" th:text="${i.quantity}"></td>
+                    <td class="text-end"><span th:replace="~{layout/base :: vnd(${i.lineTotal})}"></span></td>
+                </tr>
+                </tbody>
+                <tfoot>
+                    <tr><td colspan="4" class="text-end">Tiền hàng</td><td class="text-end"><span th:replace="~{layout/base :: vnd(${order.total})}"></span></td></tr>
+                    <tr><td colspan="4" class="text-end">Phí vận chuyển</td><td class="text-end"><span th:replace="~{layout/base :: vnd(${order.shippingFee})}"></span></td></tr>
+                    <tr><th colspan="4" class="text-end">Tổng cộng</th><th class="text-end text-accent"><span th:replace="~{layout/base :: vnd(${order.grandTotal})}"></span></th></tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card card-body small">
+            <dl class="mb-0">
+                <dt>Trạng thái</dt><dd><span th:replace="~{layout/base :: statusBadge(${order.status})}"></span></dd>
+                <dt>Ngày đặt</dt><dd th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></dd>
+                <dt>Chi nhánh xuất hàng</dt><dd th:text="${order.branch.name}"></dd>
+                <dt>Người nhận</dt><dd th:text="${order.shipName} + ' · ' + ${order.shipPhone}"></dd>
+                <dt>Địa chỉ</dt><dd th:text="${order.shipAddress}"></dd>
+                <th:block th:if="${order.note}"><dt>Ghi chú</dt><dd th:text="${order.note}"></dd></th:block>
+                <dt>Thanh toán</dt><dd>Khi nhận hàng (COD)</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+</body>
+</html>

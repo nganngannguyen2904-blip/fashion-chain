@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Thanh toán')}"></head>
+<body>
+<header th:replace="~{layout/base :: checkoutHeader('Thanh toán')}"></header>
+
+<main class="container py-4">
+    <h1 class="visually-hidden">Thanh toán</h1>
+    <div class="alert alert-danger border-0 shadow-sm" th:if="${error}" th:text="${error}" role="alert"></div>
+
+    <form th:action="@{/orders/checkout}" th:object="${form}" method="post" novalidate id="checkoutForm">
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <!-- 1. Hình thức nhận hàng -->
+                <div class="section-card p-4 mb-3">
+                    <h2 class="section-title mb-3">Bạn muốn nhận hàng thế nào?</h2>
+                    <div class="d-flex flex-column gap-2">
+                        <label class="choice"
+                               th:each="dm : ${deliveryMethods}">
+                            <input type="radio" class="form-check-input mt-1" th:field="*{deliveryMethod}" th:value="${dm}">
+                            <div class="flex-grow-1">
+                                <div class="fw-semibold small" th:text="${dm.label}"></div>
+                                <div class="text-muted" style="font-size:.8rem" th:if="${dm.name() == 'STANDARD'}">
+                                    Phí <span th:replace="~{layout/base :: vnd(${shippingStandard})}"></span> mỗi đơn, miễn phí từ <span th:replace="~{layout/base :: vnd(${shippingFreeThreshold})}"></span>
+                                </div>
+                                <div class="text-muted" style="font-size:.8rem" th:if="${dm.name() == 'EXPRESS'}">
+                                    Phí <span th:replace="~{layout/base :: vnd(${shippingExpress})}"></span> mỗi đơn
+                                </div>
+                                <div class="text-accent" style="font-size:.8rem" th:if="${dm.name() == 'PICKUP'}">
+                                    Không mất phí, bạn ghé chi nhánh của từng đơn để lấy
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 2. Địa chỉ nhận hàng (thẻ địa chỉ đã lưu + thêm địa chỉ mới ngay tại checkout) -->
+                <div class="section-card p-4 mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h2 class="section-title mb-0">Địa chỉ nhận hàng</h2>
+                        <div class="d-flex align-items-center gap-3">
+                            <button type="button" class="btn btn-outline-dark btn-sm" data-bs-toggle="modal" data-bs-target="#newAddressModal">
+                                <i class="bi bi-plus-lg me-1"></i>Thêm địa chỉ mới
+                            </button>
+                            <a th:href="@{/profile(tab='addresses')}" class="small text-accent text-decoration-none">Sổ địa chỉ</a>
+                        </div>
+                    </div>
+
+                    <!-- Address Cards -->
+                    <div class="row g-2 mb-3" id="checkoutAddressCards" th:if="${!addresses.isEmpty()}">
+                        <div class="col-md-6" th:each="a : ${addresses}">
+                            <div class="border rounded p-3 h-100 cursor-pointer checkout-addr-card"
+                                 th:classappend="${form.addressId == a.id or (form.addressId == null and a.defaultAddress)} ? 'border-dark bg-ivory'"
+                                 th:attr="data-addr-id=${a.id},data-name=${a.recipientName},data-phone=${a.phone},data-addr=${a.fullAddress}">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                    <strong class="small" th:text="${a.recipientName}">Người nhận</strong>
+                                    <span class="badge bg-dark" style="font-size:.65rem" th:if="${a.defaultAddress}">Mặc định</span>
+                                </div>
+                                <div class="small text-muted mb-1" th:text="${a.phone}">SĐT</div>
+                                <div class="small text-secondary" th:text="${a.fullAddress}">Địa chỉ</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label for="shipName" class="form-label small fw-medium">Người nhận</label>
+                            <input id="shipName" class="form-control" th:field="*{shipName}"
+                                   th:classappend="${#fields.hasErrors('shipName')} ? 'is-invalid'" autocomplete="name">
+                            <div class="invalid-feedback" th:errors="*{shipName}"></div>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="shipPhone" class="form-label small fw-medium">Số điện thoại</label>
+                            <input id="shipPhone" type="tel" class="form-control" th:field="*{shipPhone}"
+                                   th:classappend="${#fields.hasErrors('shipPhone')} ? 'is-invalid'" autocomplete="tel">
+                            <div class="invalid-feedback" th:errors="*{shipPhone}"></div>
+                        </div>
+                        <div class="col-12" id="shipAddressWrap">
+                            <label for="shipAddress" class="form-label small fw-medium">Địa chỉ giao hàng</label>
+                            <input id="shipAddress" class="form-control" th:field="*{shipAddress}"
+                                   th:classappend="${#fields.hasErrors('shipAddress')} ? 'is-invalid'" autocomplete="street-address">
+                            <div class="invalid-feedback" th:errors="*{shipAddress}"></div>
+                        </div>
+                        <div class="col-12 d-none small text-muted" id="pickupAddressNote">
+                            <i class="bi bi-shop"></i> Bạn lấy hàng tại chi nhánh nên không cần nhập địa chỉ.
+                        </div>
+                        <div class="col-12">
+                            <label for="note" class="form-label small fw-medium">Ghi chú (không bắt buộc)</label>
+                            <textarea id="note" rows="2" class="form-control" th:field="*{note}"
+                                      th:classappend="${#fields.hasErrors('note')} ? 'is-invalid'"
+                                      placeholder="Ví dụ: gọi trước khi giao, chỉ nhận sau 18 giờ"></textarea>
+                            <div class="invalid-feedback" th:errors="*{note}"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. NẾP Gift Mode (Mua làm quà tặng) -->
+                <div class="section-card p-4 mb-3">
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" id="giftModeToggle" th:field="*{gift}">
+                        <label class="form-check-label fw-semibold" for="giftModeToggle">
+                            <i class="bi bi-gift me-1 text-wine"></i>Đây là đơn hàng quà tặng (NẾP Gift Mode)
+                        </label>
+                    </div>
+                    <div class="small text-muted mb-3">Gửi kèm thiệp chúc, ẩn giá trên phiếu đóng gói hoặc chọn gói quà hộp NẾP (25.000 ₫ · Miễn phí cho hạng Gold &amp; Elite).</div>
+                    <div id="giftModeFields" class="row g-2" th:classappend="${!form.gift} ? 'd-none'">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-medium" for="giftRecipientName">Tên người nhận quà</label>
+                            <input id="giftRecipientName" type="text" class="form-control form-control-sm" th:field="*{giftRecipientName}" placeholder="Để trống nếu giống người nhận">
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-medium" for="giftRecipientPhone">SĐT người nhận quà</label>
+                            <input id="giftRecipientPhone" type="tel" class="form-control form-control-sm" th:field="*{giftRecipientPhone}" placeholder="09xxxxxxxx">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-medium" for="giftMessage">Lời chúc in trên thiệp</label>
+                            <textarea id="giftMessage" rows="2" class="form-control form-control-sm" th:field="*{giftMessage}" placeholder="Chúc mừng sinh nhật thật nhiều niềm vui..."></textarea>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="giftWrapCheck" th:field="*{giftWrap}">
+                                <label class="form-check-label small" for="giftWrapCheck">Gói quà hộp NẾP (+25.000 ₫)</label>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="hidePriceCheck" th:field="*{hidePriceOnSlip}">
+                                <label class="form-check-label small" for="hidePriceCheck">Ẩn giá tiền trên phiếu đóng gói</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <script>
+                    document.getElementById('giftModeToggle')?.addEventListener('change', (e) => {
+                        document.getElementById('giftModeFields')?.classList.toggle('d-none', !e.target.checked);
+                    });
+                </script>
+
+                <!-- 4. Phương thức thanh toán -->
+                <div class="section-card p-4 mb-3">
+                    <h2 class="section-title mb-3">Cách trả tiền</h2>
+                    <div class="d-flex flex-column gap-2">
+                        <label class="choice"
+                               th:each="pm : ${paymentMethods}">
+                            <input type="radio" class="form-check-input mt-1" th:field="*{paymentMethod}" th:value="${pm}">
+                            <div>
+                                <div class="fw-semibold small" th:text="${pm.label}"></div>
+                                <div class="text-muted" style="font-size:.8rem" th:if="${pm.name() == 'COD'}">
+                                    Trả tiền mặt cho người giao hàng hoặc tại quầy.
+                                </div>
+                                <div class="text-muted" style="font-size:.8rem" th:if="${pm.name() == 'VNPAY'}">
+                                    <span>Quét mã QR chuyển khoản (Nguyễn Bảo Ngân · 0936019062) — tự động tạo mã theo đúng số tiền đơn hàng.</span>
+                                    <span th:if="${#lists.size(cart.groups) > 1}"> Mỗi đơn thanh toán riêng.</span>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 4. Danh sách đơn tách theo chi nhánh -->
+                <section class="section-card mb-3" th:each="g, s : ${cart.groups}">
+                    <div class="group-head d-flex justify-content-between">
+                        <span><i class="bi bi-shop text-accent me-1"></i><strong th:text="${g.branchName}"></strong></span>
+                        <span class="small text-muted" th:text="'Đơn ' + ${s.count} + '/' + ${s.size}"></span>
+                    </div>
+                    <div class="d-flex gap-3 px-3 py-2 border-bottom align-items-center" th:each="l : ${g.lines}">
+                        <img th:src="${l.imageUrl ?: '/images/no-image.svg'}" th:alt="${l.productName}"
+                             class="cart-img" style="width:52px;height:65px">
+                        <div class="flex-grow-1 min-w-0">
+                            <div class="small fw-medium text-truncate" th:text="${l.productName}"></div>
+                            <div class="small text-muted" th:text="${l.color} + ', size ' + ${l.size} + ' × ' + ${l.quantity}"></div>
+                        </div>
+                        <span class="small fw-semibold" th:replace="~{layout/base :: vnd(${l.lineTotal})}"></span>
+                    </div>
+                    <div class="group-foot">
+                        <span class="small text-muted">Tạm tính</span>
+                        <strong class="text-dark"><span th:replace="~{layout/base :: vnd(${g.subtotal})}"></span></strong>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right: Tóm tắt đơn hàng + Mã giảm giá -->
+            <div class="col-lg-5">
+                <div class="section-card summary-card p-4">
+                    <h2 class="section-title mb-3">Đơn của bạn</h2>
+
+                    <!-- Mã giảm giá -->
+                    <div class="mb-3 pb-3 border-bottom">
+                        <label for="voucherCode" class="form-label small fw-medium">Mã giảm giá</label>
+                        <div class="input-group input-group-sm">
+                            <input id="voucherCode" class="form-control text-uppercase" th:field="*{voucherCode}"
+                                   placeholder="Ví dụ WELCOME10, FREESHIP">
+                            <button type="button" id="btnApplyVoucher" class="btn btn-outline-dark">Áp dụng</button>
+                            <button type="button" id="btnRemoveVoucher" class="btn btn-outline-secondary d-none" title="Gỡ mã">Gỡ</button>
+                        </div>
+                        <div id="voucherMsg" class="small mt-1"></div>
+
+                        <!-- Mã giảm giá khách hàng đã bấm lưu ở trang chủ -->
+                        <div id="savedVouchersWrap" class="mt-2 pt-2 border-top d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="small fw-semibold text-wine"><i class="bi bi-bookmark-check-fill me-1"></i>Mã bạn đã lưu</span>
+                                <span class="text-muted" style="font-size:.72rem">Bấm để áp dụng ngay</span>
+                            </div>
+                            <div id="savedVouchersList" class="d-flex flex-wrap gap-1"></div>
+                        </div>
+
+                        <div class="mt-2" th:if="${!vouchers.isEmpty()}">
+                            <div class="text-muted mb-1" style="font-size:.74rem">Mã khả dụng tại cửa hàng:</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary"
+                                        th:each="v : ${vouchers}"
+                                        th:attr="data-pick-voucher=${v.code}"
+                                        th:title="${v.name + (v.description != null ? ' — ' + v.description : '')}"
+                                        th:text="${v.code}"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-row">
+                        <span th:text="'Tạm tính (' + ${cart.count} + ' sản phẩm)'">Tạm tính</span>
+                        <span th:replace="~{layout/base :: vnd(${cart.total})}"></span>
+                    </div>
+                    <div class="summary-row">
+                        <span th:text="'Phí vận chuyển ước tính (' + ${#lists.size(cart.groups)} + ' đơn)'">Phí vận chuyển</span>
+                        <span id="summaryShip"><span th:replace="~{layout/base :: vnd(${cart.shippingFee})}"></span></span>
+                    </div>
+                    <div class="summary-row text-accent">
+                        <span>Giảm giá</span>
+                        <span id="summaryDiscount">0 ₫</span>
+                    </div>
+                    <hr>
+                    <div class="summary-row align-items-baseline mb-3">
+                        <span class="fw-semibold">Tổng tiền</span>
+                        <span id="summaryGrand" class="fs-4 fw-bold text-dark">
+                            <span th:replace="~{layout/base :: vnd(${cart.grandTotal()})}"></span>
+                        </span>
+                    </div>
+
+                    <p class="small text-muted" th:if="${#lists.size(cart.groups) > 1}">Bạn lấy hàng ở nhiều chi nhánh nên mỗi chi nhánh là một đơn riêng.</p>
+
+                    <div class="alert alert-warning small py-2" th:if="${cart.hasShortage()}">
+                        Có món không đủ hàng ở chi nhánh đã chọn. <a th:href="@{/cart}">Về giỏ hàng</a> để sửa.
+                    </div>
+
+                    <button type="submit" class="btn btn-accent btn-lg w-100" th:disabled="${cart.hasShortage()}"
+                            th:text="${#lists.size(cart.groups) > 1} ? 'Đặt ' + ${#lists.size(cart.groups)} + ' đơn' : 'Đặt hàng'">
+                        Đặt hàng
+                    </button>
+                    <p class="small text-muted mt-3 mb-0">Đổi trả trong 14 ngày khi còn tem mác. Hủy được khi đơn chưa giao đi.</p>
+                </div>
+            </div>
+        </div>
+    </form>
+</main>
+
+<!-- Modal Thêm địa chỉ mới ngay tại Checkout -->
+<div class="modal fade" id="newAddressModal" tabindex="-1" aria-labelledby="newAddrTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h2 id="newAddrTitle" class="h5 modal-title font-display">Thêm địa chỉ giao hàng mới</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <form id="newAddressForm">
+                <div class="modal-body row g-3">
+                    <div class="col-12 d-none alert alert-danger small py-2 mb-0" id="newAddrError"></div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-medium">Họ và tên người nhận *</label>
+                        <input id="naName" type="text" class="form-control form-control-sm" required maxlength="100">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-medium">Số điện thoại *</label>
+                        <input id="naPhone" type="tel" class="form-control form-control-sm" required maxlength="20">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-medium">Tỉnh / Thành phố *</label>
+                        <input id="naCity" type="text" class="form-control form-control-sm" required placeholder="VD: TP. Hồ Chí Minh">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-medium">Phường / Xã *</label>
+                        <input id="naWard" type="text" class="form-control form-control-sm" required placeholder="VD: Phường Bến Nghé">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-medium">Địa chỉ cụ thể (số nhà, đường, tòa nhà) *</label>
+                        <input id="naLine" type="text" class="form-control form-control-sm" required placeholder="VD: 68 Lê Lợi">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input id="naDefault" type="checkbox" class="form-check-input" checked>
+                            <label for="naDefault" class="form-check-label small">Đặt làm địa chỉ mặc định</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-dark btn-sm">Lưu &amp; chọn địa chỉ này</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: scripts}"></div>
+<script th:inline="javascript">
+    const GROUP_SUBTOTALS = /*[[${cart.groups.![subtotal]}]]*/ [];
+    const CART_TOTAL = /*[[${cart.total}]]*/ 0;
+    const SHIP_STANDARD = /*[[${shippingStandard}]]*/ 30000;
+    const SHIP_EXPRESS = /*[[${shippingExpress}]]*/ 50000;
+    const SHIP_FREE_AT = /*[[${shippingFreeThreshold}]]*/ 500000;
+
+    let currentDiscount = 0;
+    const fmt = n => Number(n || 0).toLocaleString('vi-VN') + ' ₫';
+
+    function currentDeliveryMethod() {
+        return document.querySelector('input[name="deliveryMethod"]:checked')?.value || 'STANDARD';
+    }
+
+    function calcShipping() {
+        const m = currentDeliveryMethod();
+        return GROUP_SUBTOTALS.reduce((sum, sub) => {
+            if (m === 'PICKUP') return sum;
+            if (m === 'EXPRESS') return sum + Number(SHIP_EXPRESS);
+            return sum + (Number(sub) >= Number(SHIP_FREE_AT) ? 0 : Number(SHIP_STANDARD));
+        }, 0);
+    }
+
+    function refreshSummary() {
+        const ship = calcShipping();
+        const grand = Math.max(0, Number(CART_TOTAL) + ship - currentDiscount);
+        document.getElementById('summaryShip').textContent = fmt(ship);
+        document.getElementById('summaryDiscount').textContent = currentDiscount > 0 ? '-' + fmt(currentDiscount) : '0 ₫';
+        document.getElementById('summaryGrand').textContent = fmt(grand);
+    }
+
+    // Nhận tại cửa hàng: ẩn ô địa chỉ (server tự ghi địa chỉ chi nhánh)
+    function toggleAddressField() {
+        const pickup = currentDeliveryMethod() === 'PICKUP';
+        const addr = document.getElementById('shipAddress');
+        document.getElementById('shipAddressWrap').classList.toggle('d-none', pickup);
+        document.getElementById('pickupAddressNote').classList.toggle('d-none', !pickup);
+        if (!pickup && addr.value === 'Nhận tại cửa hàng') addr.value = '';
+    }
+    toggleAddressField();
+
+    document.querySelectorAll('input[name="deliveryMethod"]').forEach(r => r.addEventListener('change', () => {
+        toggleAddressField();
+        refreshSummary();
+        if (document.getElementById('voucherCode').value.trim()) applyVoucher();
+    }));
+
+    // Chọn nhanh địa chỉ dạng Address Card
+    function bindAddressCard(card) {
+        card.addEventListener('click', () => {
+            document.querySelectorAll('.checkout-addr-card').forEach(c => c.classList.remove('border-dark', 'bg-ivory'));
+            card.classList.add('border-dark', 'bg-ivory');
+            document.getElementById('shipName').value = card.dataset.name || '';
+            document.getElementById('shipPhone').value = card.dataset.phone || '';
+            document.getElementById('shipAddress').value = card.dataset.addr || '';
+            window.fcToast?.('Đã áp dụng địa chỉ nhận hàng', 'success');
+        });
+    }
+    document.querySelectorAll('.checkout-addr-card').forEach(bindAddressCard);
+
+    // Thêm địa chỉ mới ngay tại Checkout (POST /api/addresses)
+    document.getElementById('newAddressForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('newAddrError');
+        errEl.classList.add('d-none');
+        const csrf = window.fcCsrf ? window.fcCsrf() : { header: 'X-XSRF-TOKEN', token: '' };
+        try {
+            const res = await fetch('/api/addresses', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', [csrf.header]: csrf.token },
+                body: JSON.stringify({
+                    recipientName: document.getElementById('naName').value.trim(),
+                    phone: document.getElementById('naPhone').value.trim(),
+                    city: document.getElementById('naCity').value.trim(),
+                    ward: document.getElementById('naWard').value.trim(),
+                    addressLine: document.getElementById('naLine').value.trim(),
+                    defaultAddress: document.getElementById('naDefault').checked
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) {
+                errEl.textContent = data.message || 'Không thể lưu địa chỉ mới';
+                errEl.classList.remove('d-none');
+                return;
+            }
+            document.getElementById('shipName').value = data.recipientName;
+            document.getElementById('shipPhone').value = data.phone;
+            document.getElementById('shipAddress').value = data.fullAddress;
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('newAddressModal')).hide();
+            window.fcToast?.('Đã lưu và chọn địa chỉ giao hàng mới', 'success');
+        } catch (_) {
+            errEl.textContent = 'Lỗi kết nối, vui lòng thử lại.';
+            errEl.classList.remove('d-none');
+        }
+    });
+
+    const removeBtn = document.getElementById('btnRemoveVoucher');
+
+    async function applyVoucher() {
+        const code = document.getElementById('voucherCode').value.trim();
+        const msgEl = document.getElementById('voucherMsg');
+        if (!code) {
+            currentDiscount = 0;
+            msgEl.textContent = '';
+            removeBtn?.classList.add('d-none');
+            refreshSummary();
+            return;
+        }
+        try {
+            const res = await fetch(`/api/vouchers/preview?code=${encodeURIComponent(code)}&deliveryMethod=${currentDeliveryMethod()}`);
+            const data = await res.json();
+            if (data.valid) {
+                currentDiscount = Number(data.discountAmount || 0);
+                msgEl.className = 'small mt-1 text-success';
+                msgEl.textContent = data.message;
+                removeBtn?.classList.remove('d-none');
+            } else {
+                currentDiscount = 0;
+                msgEl.className = 'small mt-1 text-danger';
+                msgEl.textContent = data.message;
+                removeBtn?.classList.add('d-none');
+            }
+            refreshSummary();
+        } catch (_) {
+            msgEl.className = 'small mt-1 text-danger';
+            msgEl.textContent = 'Chưa kiểm tra được mã. Bạn thử lại nhé.';
+        }
+    }
+
+    document.getElementById('btnApplyVoucher')?.addEventListener('click', applyVoucher);
+    removeBtn?.addEventListener('click', () => {
+        document.getElementById('voucherCode').value = '';
+        currentDiscount = 0;
+        document.getElementById('voucherMsg').textContent = '';
+        removeBtn.classList.add('d-none');
+        refreshSummary();
+    });
+    document.addEventListener('click', (e) => {
+        const removeSaved = e.target.closest('[data-remove-saved-voucher]');
+        if (removeSaved) {
+            e.stopPropagation();
+            window.fcSavedVouchers?.remove(removeSaved.dataset.removeSavedVoucher);
+            renderSavedVouchers();
+            return;
+        }
+        const btn = e.target.closest('[data-pick-voucher]');
+        if (!btn) return;
+        document.getElementById('voucherCode').value = btn.dataset.pickVoucher;
+        applyVoucher();
+    });
+
+    function renderSavedVouchers() {
+        const wrap = document.getElementById('savedVouchersWrap');
+        const listEl = document.getElementById('savedVouchersList');
+        if (!wrap || !listEl || !window.fcSavedVouchers) return;
+        const saved = window.fcSavedVouchers.get();
+        if (!saved.length) {
+            wrap.classList.add('d-none');
+            return;
+        }
+        wrap.classList.remove('d-none');
+        listEl.textContent = '';
+        saved.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-sm btn-wine d-inline-flex align-items-center gap-1';
+            btn.dataset.pickVoucher = item.code;
+            if (item.label) btn.title = item.label;
+            const labelSpan = document.createElement('span');
+            labelSpan.textContent = item.code;
+            const rm = document.createElement('span');
+            rm.dataset.removeSavedVoucher = item.code;
+            rm.className = 'ms-1 opacity-75';
+            rm.title = 'Xóa khỏi danh sách đã lưu';
+            rm.innerHTML = '&times;';
+            btn.append(labelSpan, rm);
+            listEl.append(btn);
+        });
+    }
+    renderSavedVouchers();
+    refreshSummary();
+</script>
+</body>
+</html>

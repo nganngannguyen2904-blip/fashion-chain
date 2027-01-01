@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Quản lý đơn hàng')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('orders')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý đơn hàng', 'Đơn hàng')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <form th:action="@{/admin/orders}" method="get" class="section-card p-3 mb-4">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium mb-1">Tìm kiếm</label>
+                        <input name="q" class="form-control form-control-sm" th:value="${q}" placeholder="Mã đơn, tên, SĐT, email...">
+                    </div>
+                    <div class="col-md-2" sec:authorize="hasRole('ADMIN')">
+                        <label class="form-label small fw-medium mb-1">Chi nhánh</label>
+                        <select name="branchId" class="form-select form-select-sm">
+                            <option value="">Tất cả chi nhánh</option>
+                            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${branchId == b.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-medium mb-1">Trạng thái</label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="">Tất cả</option>
+                            <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${status == s}"></option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-medium mb-1">Từ ngày</label>
+                        <input type="date" name="from" class="form-control form-control-sm" th:value="${from}">
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small fw-medium mb-1">Đến ngày</label>
+                        <input type="date" name="to" class="form-control form-control-sm" th:value="${to}">
+                    </div>
+                    <div class="col-md-1 d-grid">
+                        <button type="submit" class="btn btn-dark btn-sm">Lọc</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="section-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr><th>Mã đơn</th><th>Khách hàng</th><th>Chi nhánh</th><th>Giao nhận / TT</th><th>Trạng thái</th><th class="text-end">Tổng tiền</th><th>Ngày đặt</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="o : ${orders.content}">
+                            <td class="font-monospace fw-semibold" th:text="${o.code}"></td>
+                            <td>
+                                <div class="fw-medium" th:text="${o.shipName}"></div>
+                                <div class="small text-muted" th:text="${o.shipPhone}"></div>
+                            </td>
+                            <td class="small" th:text="${o.branch.name}"></td>
+                            <td class="small">
+                                <div th:text="${o.deliveryMethod.name()}"></div>
+                                <span th:replace="~{layout/base :: statusBadge(${o.paymentStatus})}"></span>
+                            </td>
+                            <td><span th:replace="~{layout/base :: statusBadge(${o.status})}"></span></td>
+                            <td class="text-end fw-semibold"><span th:replace="~{layout/base :: vnd(${o.grandTotal})}"></span></td>
+                            <td class="small text-muted" th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-dark" th:href="@{/admin/orders/{id}(id=${o.id})}">Xử lý</a></td>
+                        </tr>
+                        <tr th:if="${orders.isEmpty()}"><td colspan="8" class="text-center text-muted py-4">Không có đơn hàng nào khớp bộ lọc.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div th:replace="~{layout/base :: pagination(${orders})}"></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

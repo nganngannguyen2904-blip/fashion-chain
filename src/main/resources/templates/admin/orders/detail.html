@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Xử lý đơn ' + ${order.code})}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('orders')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Đơn hàng ' + ${order.code}, 'Chi tiết đơn')}"></header>
+        <main class="admin-content">
+            <div class="mb-3"><a th:href="@{/admin/orders}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Danh sách đơn hàng</a></div>
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="section-card p-4 mb-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                            <div>
+                                <strong class="font-monospace fs-5" th:text="${order.code}"></strong>
+                                <span class="ms-2" th:replace="~{layout/base :: statusBadge(${order.status})}"></span>
+                                <span class="ms-1" th:replace="~{layout/base :: statusBadge(${order.paymentStatus})}"></span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="small text-muted" th:text="${order.branch.name}"></span>
+                                <a th:href="@{/admin/transfers/find-source(targetBranchId=${order.branch.id},orderId=${order.id})}"
+                                   class="btn btn-outline-dark btn-sm">
+                                    <i class="bi bi-geo-alt me-1"></i>Tìm nguồn hàng điều chuyển
+                                </a>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead><tr><th>Sản phẩm</th><th>Phân loại</th><th class="text-end">Đơn giá</th><th class="text-center">SL</th><th class="text-end">Thành tiền</th></tr></thead>
+                                <tbody>
+                                <tr th:each="it : ${order.items}">
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <img th:src="${it.imageUrl ?: '/images/no-image.svg'}" th:alt="${it.productName}"
+                                                 class="rounded border flex-shrink-0" style="width:42px;height:52px;object-fit:cover">
+                                            <div>
+                                                <div class="fw-medium" th:text="${it.productName}"></div>
+                                                <div class="small text-muted font-monospace" th:if="${it.sku != null}" th:text="${it.sku}"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="small text-muted" th:text="${it.color} + ' / ' + ${it.size}"></td>
+                                    <td class="text-end"><span th:replace="~{layout/base :: vnd(${it.unitPrice})}"></span></td>
+                                    <td class="text-center" th:text="${it.quantity}"></td>
+                                    <td class="text-end fw-semibold"><span th:replace="~{layout/base :: vnd(${it.lineTotal})}"></span></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="border-top pt-3 mt-3 ms-auto" style="max-width:340px">
+                            <div class="summary-row"><span>Tạm tính</span><span th:replace="~{layout/base :: vnd(${order.total})}"></span></div>
+                            <div class="summary-row text-accent" th:if="${order.discountAmount != null and order.discountAmount.signum() > 0}">
+                                <span>Voucher (<span th:text="${order.voucherCode}"></span>)</span>
+                                <span>-<span th:replace="~{layout/base :: vnd(${order.discountAmount})}"></span></span>
+                            </div>
+                            <div class="summary-row"><span>Phí vận chuyển</span><span th:replace="~{layout/base :: vnd(${order.shippingFee})}"></span></div>
+                            <div class="summary-row fw-bold fs-5 border-top pt-2 mt-2">
+                                <span>Tổng cộng</span><span th:replace="~{layout/base :: vnd(${order.grandTotal})}"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-card p-4">
+                        <h2 class="section-title mb-3">Lịch sử thay đổi trạng thái</h2>
+                        <ul class="fc-timeline" th:if="${!history.isEmpty()}">
+                            <li class="fc-timeline-item" th:each="h : ${history}">
+                                <span class="fc-timeline-dot"></span>
+                                <div class="d-flex justify-content-between small">
+                                    <strong>
+                                        <span th:if="${h.oldStatus != null}" th:text="${h.oldStatus.label + ' → '}"></span>
+                                        <span th:text="${h.newStatus.label}"></span>
+                                    </strong>
+                                    <span class="text-muted" th:text="${#temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                </div>
+                                <div class="small text-muted" th:if="${h.changedBy != null}" th:text="'Bởi: ' + ${h.changedBy.fullName}"></div>
+                                <div class="small text-secondary" th:if="${h.note != null}" th:text="${h.note}"></div>
+                            </li>
+                        </ul>
+                        <p class="small text-muted mb-0" th:if="${history.isEmpty()}">Chưa có lịch sử cập nhật trạng thái.</p>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="section-card p-4 mb-3">
+                        <h2 class="section-title mb-3">Cập nhật trạng thái</h2>
+                        <div th:if="${order.status.terminal}" class="small text-muted">
+                            Đơn hàng đã kết thúc (<strong th:text="${order.status.label}"></strong>), không thể thay đổi trạng thái.
+                        </div>
+                        <form th:unless="${order.status.terminal}" th:action="@{/admin/orders/{id}/status(id=${order.id})}" method="post" class="d-flex flex-column gap-3">
+                            <div>
+                                <label class="form-label small fw-medium">Chuyển sang trạng thái</label>
+                                <select name="status" class="form-select form-select-sm" required>
+                                    <option th:each="opt : ${order.status.nextOptions()}" th:value="${opt}" th:text="'Chuyển sang: ' + ${opt.label}"></option>
+                                    <option th:if="${order.status.cancellable}" value="CANCELLED">Hủy đơn (Hoàn tồn kho)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label small fw-medium">Mã vận đơn</label>
+                                <div class="form-control form-control-sm bg-light font-monospace text-dark"
+                                     th:if="${order.trackingCode != null}" th:text="${order.trackingCode}">GHN-...</div>
+                                <div class="form-control form-control-sm bg-light text-muted"
+                                     th:if="${order.trackingCode == null}">
+                                    <i class="bi bi-magic me-1"></i>Tự động cấp khi chuyển sang Đang giao hàng
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label small fw-medium">Ghi chú cập nhật</label>
+                                <input name="note" class="form-control form-control-sm" placeholder="Nhập ghi chú nội bộ / lý do...">
+                            </div>
+                            <button type="submit" class="btn btn-dark btn-sm">Cập nhật trạng thái</button>
+                        </form>
+                    </div>
+
+                    <div class="section-card p-4">
+                        <h2 class="section-title mb-3">Khách hàng &amp; Giao nhận</h2>
+                        <div class="small d-flex flex-column gap-2">
+                            <div><strong>Khách:</strong> <span th:text="${order.user.fullName + ' (' + order.user.email + ')'}"></span></div>
+                            <div><strong>Người nhận:</strong> <span th:text="${order.shipName}"></span></div>
+                            <div><strong>SĐT:</strong> <span th:text="${order.shipPhone}"></span></div>
+                            <div><strong>Địa chỉ:</strong> <span th:text="${order.shipAddress}"></span></div>
+                            <div><strong>Giao hàng:</strong> <span th:text="${order.deliveryMethod.label}"></span></div>
+                            <div><strong>Thanh toán:</strong> <span th:text="${order.paymentMethod.label}"></span></div>
+                            <div th:if="${order.trackingCode != null}"><strong>Vận đơn:</strong> <span class="font-monospace" th:text="${order.trackingCode}"></span></div>
+                            <div th:if="${order.note != null}"><strong>Ghi chú:</strong> <span th:text="${order.note}"></span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>
