@@ -1,0 +1,31 @@
+# Test database tách biệt hoàn toàn khỏi MySQL development (H2 in-memory ở chế độ tương thích MySQL 8)
+spring:
+  config:
+    import: optional:classpath:non-existent.yml
+  datasource:
+    url: jdbc:h2:mem:fashion_chain_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;CASE_INSENSITIVE_IDENTIFIERS=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    locations: classpath:db/migration,classpath:db/seed
+    baseline-on-migrate: false
+
+app:
+  open-browser: false
+  jwt:
+    # Chỉ dùng cho môi trường test tự động
+    secret: dGVzdC1qd3Qtc2VjcmV0LWtleS1mb3ItZmFzaGlvbi1jaGFpbi1hdXRvbWF0ZWQtdGVzdHMtMTIzNDU2Nzg=
+    access-ttl: 15m
+    refresh-ttl: 7d
+  cookie:
+    secure: false
+  cloudinary:
+    cloud-name: ""
+    api-key: ""
+    api-secret: ""
