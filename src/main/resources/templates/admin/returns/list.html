@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Quản lý đổi trả hàng')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('returns')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý yêu cầu đổi trả hàng', 'Đổi trả')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <form th:action="@{/admin/returns}" method="get" class="section-card p-3 mb-4 d-flex flex-wrap gap-2">
+                <select sec:authorize="hasRole('ADMIN')" name="branchId" class="form-select form-select-sm" style="width:200px">
+                    <option value="">Tất cả chi nhánh</option>
+                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${branchId == b.id}"></option>
+                </select>
+                <select name="status" class="form-select form-select-sm" style="width:180px">
+                    <option value="">Mọi trạng thái</option>
+                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${status == s}"></option>
+                </select>
+                <button type="submit" class="btn btn-dark btn-sm">Lọc</button>
+            </form>
+
+            <div class="section-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Mã yêu cầu</th><th>Đơn hàng</th><th>Khách hàng</th><th>Chi nhánh</th><th>Loại / Lý do</th><th class="text-end">Hoàn tiền</th><th>Trạng thái</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${returns.content}">
+                            <td class="font-monospace fw-semibold" th:text="${r.code}"></td>
+                            <td class="font-monospace small" th:text="${r.order.code}"></td>
+                            <td class="small" th:text="${r.user.fullName}"></td>
+                            <td class="small" th:text="${r.branch.name}"></td>
+                            <td class="small">
+                                <strong th:text="${r.type.label}"></strong>
+                                <div class="text-muted" th:text="${r.reason}"></div>
+                            </td>
+                            <td class="text-end fw-semibold"><span th:replace="~{layout/base :: vnd(${r.refundAmount})}"></span></td>
+                            <td><span th:replace="~{layout/base :: statusBadge(${r.status})}"></span></td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-dark" th:href="@{/admin/returns/{id}(id=${r.id})}">Xử lý</a></td>
+                        </tr>
+                        <tr th:if="${returns.isEmpty()}"><td colspan="8" class="text-center text-muted py-4">Chưa có yêu cầu đổi trả nào.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div th:replace="~{layout/base :: pagination(${returns})}"></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

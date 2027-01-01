@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Xử lý đổi trả ' + ${ret.code})}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('returns')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Yêu cầu đổi trả ' + ${ret.code}, 'Đổi trả')}"></header>
+        <main class="admin-content">
+            <div class="mb-3"><a th:href="@{/admin/returns}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Danh sách đổi trả</a></div>
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="section-card p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <div>
+                                <strong class="font-monospace fs-5" th:text="${ret.code}"></strong>
+                                <span class="ms-2" th:replace="~{layout/base :: statusBadge(${ret.status})}"></span>
+                            </div>
+                            <span class="small text-muted" th:text="'Đơn gốc: ' + ${ret.order.code}"></span>
+                        </div>
+                        <div class="small d-flex flex-column gap-2 mb-3">
+                            <div><strong>Khách hàng:</strong> <span th:text="${ret.user.fullName + ' (' + ret.user.email + ')'}"></span></div>
+                            <div><strong>Chi nhánh xử lý:</strong> <span th:text="${ret.branch.name}"></span></div>
+                            <div><strong>Loại:</strong> <span th:text="${ret.type.label}"></span> · <strong>Lý do:</strong> <span th:text="${ret.reason}"></span></div>
+                            <div th:if="${ret.description != null}"><strong>Mô tả:</strong> <span th:text="${ret.description}"></span></div>
+                            <div><strong>Số tiền dự kiến hoàn:</strong> <strong class="text-accent"><span th:replace="~{layout/base :: vnd(${ret.refundAmount})}"></span></strong></div>
+                            <div><strong>Trạng thái hoàn kho:</strong>
+                                <span th:if="${ret.restocked}" class="fc-badge fc-badge-success">Đã nhập lại kho</span>
+                                <span th:unless="${ret.restocked}" class="fc-badge fc-badge-muted">Chưa hoàn kho</span>
+                            </div>
+                        </div>
+
+                        <img th:if="${ret.proofImageUrl != null}" th:src="${ret.proofImageUrl}" alt="Ảnh minh chứng"
+                             class="rounded border mb-3" style="max-width:240px">
+
+                        <table class="table table-sm align-middle mb-0">
+                            <thead><tr><th>Sản phẩm</th><th>Phân loại</th><th class="text-center">SL đổi trả</th></tr></thead>
+                            <tbody>
+                            <tr th:each="ri : ${ret.items}">
+                                <td class="fw-medium" th:text="${ri.orderItem.productName}"></td>
+                                <td class="small text-muted" th:text="${ri.orderItem.color + ' / ' + ri.orderItem.size}"></td>
+                                <td class="text-center fw-semibold" th:text="${ri.quantity}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="section-card p-4">
+                        <h2 class="section-title mb-3">Quy trình xử lý đổi trả</h2>
+                        <div class="d-grid gap-2">
+                            <th:block th:if="${ret.status.name() == 'PENDING'}">
+                                <form th:action="@{/admin/returns/{id}/approve(id=${ret.id})}" method="post" class="d-grid gap-2">
+                                    <input name="note" class="form-control form-control-sm" placeholder="Ghi chú hướng dẫn gửi hàng...">
+                                    <button type="submit" class="btn btn-dark btn-sm">Chấp nhận yêu cầu</button>
+                                </form>
+                                <form th:action="@{/admin/returns/{id}/reject(id=${ret.id})}" method="post" class="d-grid gap-2 mt-2 pt-2 border-top">
+                                    <input name="note" class="form-control form-control-sm" placeholder="Lý do từ chối..." required>
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Từ chối yêu cầu</button>
+                                </form>
+                            </th:block>
+
+                            <form th:if="${ret.status.name() == 'APPROVED'}" th:action="@{/admin/returns/{id}/received(id=${ret.id})}" method="post" class="d-grid gap-2">
+                                <input name="note" class="form-control form-control-sm" placeholder="Tình trạng hàng khi nhận...">
+                                <button type="submit" class="btn btn-dark btn-sm">Xác nhận đã nhận hàng hoàn</button>
+                            </form>
+
+                            <form th:if="${ret.status.name() == 'RECEIVED' and !ret.restocked}"
+                                  th:action="@{/admin/returns/{id}/restock(id=${ret.id})}" method="post">
+                                <button type="submit" class="btn btn-accent btn-sm w-100">Xác nhận nhập lại tồn kho</button>
+                            </form>
+
+                            <form th:if="${ret.status.name() == 'RECEIVED' or ret.status.name() == 'RESTOCKED'}"
+                                  th:action="@{/admin/returns/{id}/refund(id=${ret.id})}" method="post" class="d-grid gap-2">
+                                <input name="note" class="form-control form-control-sm" placeholder="Mã giao dịch / phương thức hoàn tiền">
+                                <button type="submit" class="btn btn-dark btn-sm">Xác nhận đã hoàn tiền</button>
+                            </form>
+
+                            <div class="small text-muted" th:if="${ret.status.name() == 'REFUNDED' or ret.status.name() == 'REJECTED'}">
+                                Yêu cầu đã kết thúc (<strong th:text="${ret.status.label}"></strong>).
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>
