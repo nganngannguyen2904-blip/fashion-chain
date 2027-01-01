@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Đăng nhập')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main class="container py-5" style="max-width:460px">
+    <div class="section-card p-4 p-md-5">
+        <div class="text-center mb-4">
+            <span class="nep-eyebrow">NẾP · Thành viên</span>
+            <h1 class="h3 font-display mt-1">Đăng nhập</h1>
+        </div>
+
+        <div class="alert alert-success small" th:if="${param.registered}">Đã tạo tài khoản. Bạn đăng nhập để tiếp tục nhé.</div>
+        <div class="alert alert-success small" th:if="${param.reset}">Đã đổi mật khẩu. Bạn đăng nhập bằng mật khẩu mới nhé.</div>
+        <div class="alert alert-danger small" th:if="${error}" th:text="${error}" role="alert"></div>
+
+        <form th:action="@{/auth/login}" th:object="${form}" method="post" novalidate>
+            <input type="hidden" name="next" th:value="${next}" th:if="${next != null}">
+            <div class="mb-3">
+                <label for="email" class="form-label small fw-medium">Email</label>
+                <input id="email" type="email" class="form-control" th:field="*{email}"
+                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'" autocomplete="email" placeholder="ten@email.com">
+                <div class="invalid-feedback" th:errors="*{email}"></div>
+            </div>
+            <div class="mb-2">
+                <label for="password" class="form-label small fw-medium">Mật khẩu</label>
+                <div class="input-group">
+                    <input id="password" type="password" class="form-control" th:field="*{password}"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'" autocomplete="current-password" placeholder="Nhập mật khẩu">
+                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-label="Hiện hoặc ẩn mật khẩu" title="Hiện / Ẩn mật khẩu">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                    <div class="invalid-feedback" th:errors="*{password}"></div>
+                </div>
+            </div>
+            <div class="text-end mb-4">
+                <a th:href="@{/auth/forgot-password}" class="small text-muted text-decoration-none">Quên mật khẩu?</a>
+            </div>
+            <button type="submit" class="btn btn-wine w-100 py-2">Đăng nhập</button>
+        </form>
+
+        <div class="text-center small text-muted mt-4 pt-3 border-top">
+            Chưa có tài khoản? <a th:href="@{/auth/register(next=${next})}" class="fw-semibold">Đăng ký</a>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

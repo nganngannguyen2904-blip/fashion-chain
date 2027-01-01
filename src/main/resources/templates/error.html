@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Trang lỗi chung Spring Boot render qua /error (403, 404, 400, 500...).
+  Không dùng navbar: lúc render trang lỗi, thông tin đăng nhập của request gốc đã được dọn,
+  navbar sẽ hiện "Đăng nhập" dù người dùng đang đăng nhập. Không in chi tiết lỗi nội bộ.
+-->
+<head th:replace="~{layout/base :: head('Lỗi ' + ${status})}"></head>
+<body>
+<header class="checkout-header">
+    <div class="container py-3">
+        <a class="fc-brand" th:href="@{/}">NẾP</a>
+    </div>
+</header>
+<main class="container py-5 text-center" th:with="code=${status}">
+    <i class="bi display-3 text-muted" th:classappend="${code == 403} ? 'bi-shield-lock' : (${code == 404} ? 'bi-signpost-split' : 'bi-exclamation-triangle')"></i>
+    <h1 class="display-4 fw-bold" th:text="${code}">500</h1>
+    <p class="lead" th:switch="${code}">
+        <span th:case="403">Bạn không có quyền truy cập trang này.</span>
+        <span th:case="404">Trang bạn tìm không tồn tại.</span>
+        <span th:case="400">Đường dẫn hoặc dữ liệu gửi lên không đúng.</span>
+        <span th:case="*">Trang đang gặp lỗi. Bạn thử lại sau ít phút nhé.</span>
+    </p>
+    <a class="btn btn-outline-dark" href="javascript:history.back()">Quay lại</a>
+    <a class="btn btn-dark" th:href="@{/products}">Xem sản phẩm</a>
+    <a class="btn btn-link" th:href="@{/}">Trang chủ</a>
+</main>
+<footer th:replace="~{layout/base :: footer}"></footer>
+</body>
+</html>

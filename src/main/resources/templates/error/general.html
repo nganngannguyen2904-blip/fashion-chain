@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Có lỗi xảy ra')}"></head>
+<body>
+<nav th:replace="~{layout/base :: navbar}"></nav>
+<main class="container py-5 text-center">
+    <i class="bi display-3 text-muted" th:classappend="${status == 403} ? 'bi-shield-lock' : (${status == 404} ? 'bi-signpost-split' : 'bi-exclamation-triangle')"></i>
+    <h1 class="display-4 fw-bold" th:text="${status}">400</h1>
+    <p class="lead" th:text="${message}">Có lỗi xảy ra.</p>
+    <a class="btn btn-outline-dark" href="javascript:history.back()">Quay lại</a>
+    <a class="btn btn-dark" th:href="@{/products}">Xem sản phẩm</a>
+    <a class="btn btn-link" th:href="@{/}">Trang chủ</a>
+</main>
+<footer th:replace="~{layout/base :: footer}"></footer>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+</body>
+</html>
