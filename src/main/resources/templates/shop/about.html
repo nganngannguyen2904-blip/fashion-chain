@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Về NẾP — Thương hiệu thời trang tối giản')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <section class="nep-page-banner">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <span class="nep-eyebrow">Về chúng tôi · NẾP</span>
+                    <h1 class="font-display display-5 text-white mb-3">Thiết kế tối giản. Phong cách bền lâu.</h1>
+                    <p class="lead mb-3" style="color:rgba(243,239,232,.9)">
+                        NẾP là thương hiệu thời trang đương đại theo mô hình chuỗi 3 cửa hàng trên 3 miền Bắc · Trung · Nam — tập trung vào phom dáng chuẩn, chất liệu bền đẹp và trải nghiệm mua sắm đồng bộ từ trực tuyến đến cửa hàng.
+                    </p>
+                    <p class="text-muted mb-4">
+                        Thay vì chạy theo xu hướng ngắn hạn, chúng tôi xây dựng tủ đồ đương đại có chiều sâu thẩm mỹ: từ sơ mi Oxford, blazer cắt may công sở đến áo thun cotton 240gsm và quần ống suông.
+                    </p>
+                    <div class="d-flex flex-wrap gap-3">
+                        <a th:href="@{/products}" class="nep-btn-wine">Khám phá bộ sưu tập</a>
+                        <a th:href="@{/lookbook}" class="nep-btn-ghost">Xem bộ ảnh phối đồ 2027</a>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <img src="/images/banners/trang-chu-bo-suu-tap.jpg" alt="Không gian cửa hàng NẾP"
+                         class="w-100 rounded shadow" style="aspect-ratio:4/3;object-fit:cover">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="nep-section">
+        <div class="container">
+            <div class="nep-pillars-grid">
+                <div class="nep-pillar">
+                    <span class="nep-pillar-icon"><i class="bi bi-gem"></i></span>
+                    <h2 class="h6 fw-semibold mb-2">Đương đại &amp; Có chiều sâu</h2>
+                    <p class="small text-muted mb-0">Bảng màu đặc trưng kem ấm, nâu trầm, đỏ rượu vang và đất nung giúp mỗi bộ trang phục vừa tinh tế vừa giàu cảm xúc.</p>
+                </div>
+                <div class="nep-pillar">
+                    <span class="nep-pillar-icon"><i class="bi bi-boxes"></i></span>
+                    <h2 class="h6 fw-semibold mb-2">Tồn kho minh bạch</h2>
+                    <p class="small text-muted mb-0">Hệ thống quản lý tồn kho thời gian thực theo từng chi nhánh, từng màu và từng size.</p>
+                </div>
+                <div class="nep-pillar">
+                    <span class="nep-pillar-icon"><i class="bi bi-shop"></i></span>
+                    <h2 class="h6 fw-semibold mb-2">Mua trực tuyến · Thử tại cửa hàng</h2>
+                    <p class="small text-muted mb-0">Đặt giao tận nhà hoặc chọn nhận tại chi nhánh gần nhất hoàn toàn miễn phí.</p>
+                </div>
+                <div class="nep-pillar">
+                    <span class="nep-pillar-icon"><i class="bi bi-chat-heart"></i></span>
+                    <h2 class="h6 fw-semibold mb-2">Hỗ trợ trực tiếp</h2>
+                    <p class="small text-muted mb-0">Nhắn tin trực tiếp với nhân viên chi nhánh ngay trên website để được tư vấn phom dáng và kích cỡ.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="nep-section nep-section-ivory">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">3 Chi nhánh toàn quốc</span>
+                    <h2 class="section-heading">Ghé thăm cửa hàng NẾP</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/stores}">Xem bản đồ &amp; chi tiết</a>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4" th:each="b : ${branches}">
+                    <div class="p-4 bg-white border rounded h-100 d-flex flex-column">
+                        <h3 class="h5 font-display mb-2" th:text="${b.name}">Chi nhánh</h3>
+                        <p class="small text-secondary mb-2"><i class="bi bi-geo-alt me-1 text-accent"></i><span th:text="${b.address}"></span></p>
+                        <p class="small text-muted mb-2" th:if="${b.openingHours}"><i class="bi bi-clock me-1"></i><span th:text="${b.openingHours}"></span></p>
+                        <p class="small text-muted mb-3" th:if="${b.phone}"><i class="bi bi-telephone me-1"></i><span th:text="${b.phone}"></span></p>
+                        <a class="nep-link-more mt-auto align-self-start" th:href="@{/products(branch=${b.id})}">Xem hàng tại chi nhánh</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

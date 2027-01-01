@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Hệ thống 3 chi nhánh NẾP')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <!-- Editorial Store Locator Header -->
+    <section class="nep-page-banner">
+        <div class="container">
+            <div class="row align-items-end g-4">
+                <div class="col-lg-7">
+                    <span class="nep-eyebrow">Hệ thống cửa hàng · 3 Miền · 3 Chi nhánh</span>
+                    <h1 class="font-display display-5 text-white mb-2">Hệ thống cửa hàng NẾP</h1>
+                    <p class="text-muted mb-0" style="max-width:54ch">
+                        Trải nghiệm chất liệu, thử phom dáng trực tiếp hoặc đặt hàng trực tuyến và nhận miễn phí tại 3 cửa hàng NẾP trên 3 miền Bắc · Trung · Nam.
+                    </p>
+                </div>
+                <div class="col-lg-5">
+                    <label for="storeSearchInput" class="visually-hidden">Tìm cửa hàng theo thành phố hoặc tên</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-0"><i class="bi bi-search" style="color:var(--fc-ink)"></i></span>
+                        <input id="storeSearchInput" type="search" class="form-control bg-white border-0"
+                               placeholder="Tìm theo thành phố (Hà Nội, Đà Nẵng, TP.HCM...)">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Region Filter Pills -->
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="button" class="btn btn-sm btn-wine store-region-filter" data-region="ALL">
+                    Tất cả (<span th:text="${#lists.size(branches)}">7</span> chi nhánh)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-light store-region-filter"
+                        th:each="rg : ${regionGroups}"
+                        th:attr="data-region=${rg.region.regionCode}"
+                        th:text="${rg.region.regionName + ' (' + #lists.size(rg.branches) + ')'}">
+                    Miền Bắc (2)
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3-Region Store Directory -->
+    <section class="nep-section">
+        <div class="container d-flex flex-column gap-5">
+            <div class="store-region-section" th:each="rg : ${regionGroups}" th:attr="data-region-code=${rg.region.regionCode}">
+                <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 pb-3 mb-4 border-bottom">
+                    <div>
+                        <h2 class="section-heading" th:text="${rg.region.regionName}">Miền Bắc</h2>
+                        <p class="small text-muted mb-0 mt-1" th:if="${rg.region.description}" th:text="${rg.region.description}"></p>
+                    </div>
+                    <span class="small text-muted" th:text="${#lists.size(rg.branches)} + ' cửa hàng đang hoạt động'">2 cửa hàng</span>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-md-6 col-lg-4 store-card-col"
+                         th:each="b : ${rg.branches}"
+                         th:attr="data-search=${(b.name + ' ' + (b.city ?: '') + ' ' + b.address).toLowerCase()}">
+                        <article class="bg-white border rounded h-100 d-flex flex-column overflow-hidden">
+                            <div class="ratio ratio-16x9 bg-ivory">
+                                <img th:src="${b.imageUrl ?: '/images/banners/trang-chu-bo-suu-tap.jpg'}"
+                                     th:alt="${b.name}" style="object-fit:cover" loading="lazy">
+                            </div>
+                            <div class="p-4 d-flex flex-column flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <h3 class="h5 font-display mb-0" th:text="${b.name}">NẾP Hà Nội</h3>
+                                    <span class="fc-badge fc-badge-success">Đang mở</span>
+                                </div>
+                                <div class="small text-secondary d-flex flex-column gap-2 mb-4">
+                                    <div>
+                                        <i class="bi bi-geo-alt me-2 text-accent"></i>
+                                        <span th:text="${b.address}">Địa chỉ</span>
+                                    </div>
+                                    <div th:if="${b.openingHours}">
+                                        <i class="bi bi-clock me-2 text-accent"></i>
+                                        <span th:text="'Giờ mở cửa: ' + ${b.openingHours}">09:00 – 21:30</span>
+                                    </div>
+                                    <div th:if="${b.phone}">
+                                        <i class="bi bi-telephone me-2 text-accent"></i>
+                                        <a th:href="'tel:' + ${b.phone}" class="text-decoration-none text-dark" th:text="${b.phone}">SĐT</a>
+                                    </div>
+                                    <div class="text-muted fst-italic" style="font-size:.74rem" th:if="${b.demoLocation}">
+                                        * Địa chỉ dự kiến / dữ liệu minh họa cho mô hình chuỗi cửa hàng NẾP.
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-2 mt-auto pt-3 border-top">
+                                    <a class="btn btn-dark btn-sm flex-grow-1" th:href="@{/products(branch=${b.id})}">
+                                        Xem hàng tại cửa hàng
+                                    </a>
+                                    <a th:if="${b.phone}" th:href="'tel:' + ${b.phone}" class="btn btn-outline-secondary btn-sm" aria-label="Gọi điện">
+                                        <i class="bi bi-telephone"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+<script>
+    (() => {
+        const filterBtns = document.querySelectorAll('.store-region-filter');
+        const sections = document.querySelectorAll('.store-region-section');
+        const cards = document.querySelectorAll('.store-card-col');
+        const searchIn = document.getElementById('storeSearchInput');
+        let activeRegion = 'ALL';
+
+        function applyFilters() {
+            const q = (searchIn?.value || '').trim().toLowerCase();
+            sections.forEach(sec => {
+                const regionMatch = activeRegion === 'ALL' || sec.dataset.regionCode === activeRegion;
+                let anyVisible = false;
+                sec.querySelectorAll('.store-card-col').forEach(card => {
+                    const textMatch = !q || (card.dataset.search || '').includes(q);
+                    const show = regionMatch && textMatch;
+                    card.classList.toggle('d-none', !show);
+                    if (show) anyVisible = true;
+                });
+                sec.classList.toggle('d-none', !anyVisible);
+            });
+        }
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeRegion = btn.dataset.region;
+                filterBtns.forEach(b => {
+                    b.classList.toggle('btn-wine', b === btn);
+                    b.classList.toggle('btn-outline-light', b !== btn);
+                });
+                applyFilters();
+            });
+        });
+        searchIn?.addEventListener('input', applyFilters);
+    })();
+</script>
+</body>
+</html>

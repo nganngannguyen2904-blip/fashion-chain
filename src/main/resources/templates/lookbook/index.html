@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Bộ ảnh phối đồ &amp; Mua trọn bộ')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <!-- Editorial Espresso Header -->
+    <section class="nep-page-banner">
+        <div class="container">
+            <span class="nep-eyebrow">Bộ ảnh NẾP · 2027</span>
+            <h1 class="font-display display-5 text-white mb-3">Bộ ảnh phối đồ &amp; Mua trọn bộ</h1>
+            <p class="text-muted mb-0" style="max-width:60ch">
+                Những bản phối hoàn chỉnh được tuyển chọn từ chính bộ sưu tập NẾP. Chọn vào từng bộ trang phục để xem chi tiết từng món, kiểm tra tồn kho tại 3 chi nhánh trên 3 miền và thêm trực tiếp vào giỏ hàng.
+            </p>
+        </div>
+    </section>
+
+    <!-- Editorial Lookbook Grid -->
+    <section class="nep-section">
+        <div class="container">
+            <div class="text-center py-5 text-muted" th:if="${lookbooks.isEmpty()}">
+                Các bộ ảnh phối đồ đang được cập nhật.
+            </div>
+
+            <div class="row g-4 g-lg-5" th:unless="${lookbooks.isEmpty()}">
+                <div th:each="lb, st : ${lookbooks}"
+                     th:class="${st.index % 3 == 0} ? 'col-12' : 'col-md-6'">
+                    <a th:href="@{/lookbook/{slug}(slug=${lb.slug})}"
+                       class="text-decoration-none text-dark d-block">
+                        <!-- Featured wide card for every 3rd lookbook -->
+                        <div th:if="${st.index % 3 == 0}" class="row g-0 border rounded overflow-hidden bg-ivory align-items-stretch">
+                            <div class="col-lg-7">
+                                <div class="ratio ratio-16x9 h-100" style="min-height:360px">
+                                    <img th:src="${lb.coverImageUrl ?: '/images/banners/trang-chu-bo-suu-tap.jpg'}"
+                                         th:alt="${lb.title}" style="object-fit:cover;width:100%;height:100%">
+                                </div>
+                            </div>
+                            <div class="col-lg-5 p-4 p-lg-5 d-flex flex-column justify-content-center">
+                                <span class="nep-eyebrow" th:text="${lb.season ?: 'BỘ SƯU TẬP NẾP'}">MÙA</span>
+                                <h2 class="font-display h1 mb-2" th:text="${lb.title}">PHONG CÁCH CÔNG SỞ</h2>
+                                <p class="text-muted mb-3" th:text="${lb.subtitle}"></p>
+                                <p class="small text-secondary mb-4" th:text="${lb.description}"></p>
+                                <div class="d-flex align-items-center justify-content-between pt-3 border-top">
+                                    <span class="small fw-semibold text-accent">
+                                        <i class="bi bi-layers me-1"></i>
+                                        <span th:text="${#lists.size(lb.items)}">0</span> sản phẩm trong bộ phối
+                                    </span>
+                                    <span class="nep-link-more">Mua trọn bộ &rarr;</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Editorial vertical card -->
+                        <div th:unless="${st.index % 3 == 0}" class="nep-lookbook-card h-100">
+                            <div class="nep-lookbook-media" style="aspect-ratio:4/5">
+                                <img th:src="${lb.coverImageUrl ?: '/images/banners/trang-chu-bo-suu-tap.jpg'}"
+                                     th:alt="${lb.title}" loading="lazy">
+                                <span class="nep-lookbook-pill">
+                                    Mua trọn bộ · <span th:text="${#lists.size(lb.items)}">0</span> món
+                                </span>
+                            </div>
+                            <span class="nep-eyebrow mt-1" th:text="${lb.season ?: 'PHỐI ĐỒ NẾP'}">MÙA</span>
+                            <h2 class="font-display h3 mb-1" th:text="${lb.title}">PHỐI ĐỒ</h2>
+                            <p class="small text-muted mb-2" th:text="${lb.subtitle}"></p>
+                            <span class="nep-link-more align-self-start">Xem bộ phối &amp; mua ngay</span>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>
