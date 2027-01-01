@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('NẾP — Thời trang đương đại')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <!-- 1. HERO VIDEO & FEATURED CAMPAIGN CAROUSEL 2027 -->
+    <section id="heroCampaignCarousel" class="carousel slide nep-hero-carousel" data-bs-ride="carousel" data-bs-interval="5000" data-bs-pause="hover" data-bs-touch="true" aria-label="Chiến dịch nổi bật 2027">
+        <!-- Dữ liệu từ CSDL (Admin có thể thêm nhiều video/banner trong Quản lý chiến dịch) -->
+        <div class="carousel-inner" th:if="${heroSlides != null and !heroSlides.isEmpty()}">
+            <div class="carousel-item" th:each="slide, st : ${heroSlides}" th:classappend="${st.first} ? 'active'">
+                <div class="nep-hero-video">
+                    <video th:if="${slide.videoUrl != null and !slide.videoUrl.isBlank()}"
+                           th:id="${st.first} ? 'heroCampaignVideo' : ('heroCampaignVideo-' + ${st.index})"
+                           class="nep-hero-video-media nep-slide-video"
+                           autoplay muted loop playsinline preload="metadata"
+                           th:poster="${slide.posterUrl ?: '/images/banners/trang-chu-hero.jpg'}">
+                        <source th:src="${slide.videoUrl}" type="video/mp4">
+                    </video>
+                    <img th:unless="${slide.videoUrl != null and !slide.videoUrl.isBlank()}"
+                         class="nep-hero-video-media"
+                         th:src="${slide.bannerUrl ?: (slide.posterUrl ?: '/images/banners/trang-chu-bo-suu-tap.jpg')}"
+                         th:alt="${slide.title}" loading="eager">
+                    <div class="nep-hero-scrim"></div>
+
+                    <div class="nep-hero-inner">
+                        <div class="container">
+                            <span class="nep-hero-kicker" th:text="${slide.title}">CHIẾN DỊCH NẾP 2027</span>
+                            <h1 th:if="${st.first}" class="nep-hero-headline" th:text="${slide.subtitle ?: 'Thiết kế tối giản. Phong cách bền lâu.'}">Thiết kế tối giản. Phong cách bền lâu.</h1>
+                            <h2 th:unless="${st.first}" class="nep-hero-headline" th:text="${slide.subtitle ?: 'Thiết kế tối giản. Phong cách bền lâu.'}">Thiết kế tối giản. Phong cách bền lâu.</h2>
+                            <p class="nep-hero-desc" th:text="${slide.description ?: 'Những thiết kế tối giản dành cho cuộc sống thường ngày tại NẾP.'}"></p>
+                            <div class="d-flex flex-wrap gap-3">
+                                <a class="nep-btn-wine" th:href="${slide.ctaUrl ?: '/products'}">
+                                    <span th:text="${slide.ctaLabel ?: 'KHÁM PHÁ BỘ SƯU TẬP'}">KHÁM PHÁ BỘ SƯU TẬP</span>
+                                    <i class="bi bi-arrow-right"></i>
+                                </a>
+                                <button type="button" class="nep-btn-ghost js-open-campaign-video"
+                                        th:if="${slide.videoUrl != null and !slide.videoUrl.isBlank()}"
+                                        th:attr="data-video-url=${slide.videoUrl},data-video-title=${slide.title},data-video-poster=${slide.posterUrl ?: '/images/banners/trang-chu-hero.jpg'}"
+                                        data-bs-toggle="modal" data-bs-target="#campaignVideoModal">
+                                    <i class="bi bi-play-fill fs-5"></i>
+                                    <span th:text="${slide.secondaryCtaLabel ?: 'XEM VIDEO GIỚI THIỆU'}">XEM VIDEO GIỚI THIỆU</span>
+                                </button>
+                                <a class="nep-btn-ghost"
+                                   th:if="${(slide.videoUrl == null or slide.videoUrl.isBlank()) and slide.secondaryCtaLabel != null}"
+                                   th:href="${slide.secondaryCtaUrl ?: '/products?sort=new'}">
+                                    <span th:text="${slide.secondaryCtaLabel}">XEM HÀNG MỚI</span>
+                                    <i class="bi bi-arrow-up-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fallback 3 slide mặc định khi chưa có dữ liệu chiến dịch -->
+        <div class="carousel-inner" th:if="${heroSlides == null or heroSlides.isEmpty()}">
+            <div class="carousel-item active">
+                <div class="nep-hero-video">
+                    <video id="heroCampaignVideo" class="nep-hero-video-media nep-slide-video"
+                           autoplay muted loop playsinline preload="metadata" poster="/images/banners/trang-chu-hero.jpg">
+                        <source src="/videos/nep-campaign-2026.mp4" type="video/mp4">
+                    </video>
+                    <div class="nep-hero-scrim"></div>
+                    <div class="nep-hero-inner">
+                        <div class="container">
+                            <span class="nep-hero-kicker">CHIẾN DỊCH NẾP 2027</span>
+                            <h1 class="nep-hero-headline">Thiết kế tối giản. Phong cách bền lâu.</h1>
+                            <p class="nep-hero-desc">Những thiết kế tối giản dành cho cuộc sống thường ngày. Chọn màu, chọn size và kiểm tra tồn kho trực tiếp tại 3 chi nhánh NẾP.</p>
+                            <div class="d-flex flex-wrap gap-3">
+                                <a class="nep-btn-wine" th:href="@{/products}"><span>KHÁM PHÁ BỘ SƯU TẬP</span><i class="bi bi-arrow-right"></i></a>
+                                <button type="button" class="nep-btn-ghost js-open-campaign-video"
+                                        data-video-url="/videos/nep-campaign-2026.mp4"
+                                        data-video-title="CHIẾN DỊCH NẾP 2027"
+                                        data-video-poster="/images/banners/trang-chu-hero.jpg"
+                                        data-bs-toggle="modal" data-bs-target="#campaignVideoModal">
+                                    <i class="bi bi-play-fill fs-5"></i><span>XEM VIDEO GIỚI THIỆU</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="carousel-item">
+                <div class="nep-hero-video">
+                    <img class="nep-hero-video-media" src="/images/banners/banner-xuan-he-2027.jpg" alt="Xuân Hè 2027">
+                    <div class="nep-hero-scrim"></div>
+                    <div class="nep-hero-inner">
+                        <div class="container">
+                            <span class="nep-hero-kicker">XUÂN / HÈ 2027</span>
+                            <h2 class="nep-hero-headline">Nhẹ nhàng. Thoải mái mỗi ngày.</h2>
+                            <p class="nep-hero-desc">Chất liệu linen thoáng nhẹ, cotton 240gsm và những đường cắt gọn gàng cho nhịp sống đô thị từ sáng đến tối.</p>
+                            <div class="d-flex flex-wrap gap-3">
+                                <a class="nep-btn-wine" th:href="@{/lookbook}"><span>XEM BỘ PHỐI ĐỒ</span><i class="bi bi-arrow-right"></i></a>
+                                <a class="nep-btn-ghost" th:href="@{/products(sort='new')}"><span>XEM HÀNG MỚI</span><i class="bi bi-arrow-up-right"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="carousel-item">
+                <div class="nep-hero-video">
+                    <img class="nep-hero-video-media" src="/images/banners/banner-noi-bat-2027.jpg" alt="Nổi bật 2027">
+                    <div class="nep-hero-scrim"></div>
+                    <div class="nep-hero-inner">
+                        <div class="container">
+                            <span class="nep-hero-kicker">NỔI BẬT 2027 · ƯU ĐÃI ĐẶC BIỆT</span>
+                            <h2 class="nep-hero-headline">Cắt may chuẩn phom. Ưu đãi thành viên.</h2>
+                            <p class="nep-hero-desc">Khám phá các thiết kế bán chạy nhất trên 3 chi nhánh toàn quốc cùng ưu đãi giảm đến 25% và miễn phí vận chuyển từ 500.000 ₫.</p>
+                            <div class="d-flex flex-wrap gap-3">
+                                <a class="nep-btn-wine" th:href="@{/products(onSale=true)}"><span>SĂN ƯU ĐÃI NGAY</span><i class="bi bi-arrow-right"></i></a>
+                                <a class="nep-btn-ghost" th:href="@{/discover}"><span>GỢI Ý THÔNG MINH</span><i class="bi bi-arrow-up-right"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Nút lướt trái / phải để xem video mới hoặc chiến dịch nổi bật -->
+        <button class="nep-hero-nav prev" type="button" data-bs-target="#heroCampaignCarousel" data-bs-slide="prev" aria-label="Chiến dịch trước">
+            <i class="bi bi-chevron-left"></i>
+        </button>
+        <button class="nep-hero-nav next" type="button" data-bs-target="#heroCampaignCarousel" data-bs-slide="next" aria-label="Chiến dịch tiếp theo">
+            <i class="bi bi-chevron-right"></i>
+        </button>
+
+        <!-- Thanh chỉ báo slide -->
+        <div class="nep-hero-indicators" th:with="slideCount=${heroSlides != null and !heroSlides.isEmpty() ? #lists.size(heroSlides) : 3}">
+            <button type="button"
+                    th:each="idx : ${#numbers.sequence(0, slideCount - 1)}"
+                    data-bs-target="#heroCampaignCarousel"
+                    th:attr="data-bs-slide-to=${idx},aria-label='Slide ' + ${idx + 1}"
+                    th:classappend="${idx == 0} ? 'active'"></button>
+        </div>
+
+        <div class="nep-video-controls" id="heroVideoControls">
+            <button type="button" id="heroVideoToggle" class="nep-video-ctrl-btn" aria-label="Tạm dừng video" title="Phát / Tạm dừng">
+                <i class="bi bi-pause-fill"></i>
+            </button>
+            <button type="button" id="heroVideoMute" class="nep-video-ctrl-btn" aria-label="Bật âm thanh" title="Bật / Tắt âm thanh">
+                <i class="bi bi-volume-mute-fill"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- Editorial Highlight Strip -->
+    <div class="nep-editorial-strip py-2">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>Bộ sưu tập NẾP 2027</span>
+            <span class="d-none d-md-inline nep-editorial-strip-dot">&bull;</span>
+            <span>3 Miền · 3 Chi nhánh toàn quốc</span>
+            <span class="d-none d-md-inline nep-editorial-strip-dot">&bull;</span>
+            <span>Miễn phí giao hàng từ 500.000 ₫</span>
+            <span class="d-none d-lg-inline nep-editorial-strip-dot">&bull;</span>
+            <span class="d-none d-lg-inline">Đổi trả 14 ngày · Kiểm tra tồn kho thực tế</span>
+        </div>
+    </div>
+
+    <!-- 2. SHOP BY CATEGORY (Asymmetric Editorial Collage on Warm Ivory) -->
+    <section class="nep-section nep-section-ivory">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">Mua sắm theo danh mục</span>
+                    <h2 class="section-heading">Khám phá theo phong cách &amp; danh mục</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/products}">Tất cả sản phẩm</a>
+            </div>
+            <!-- Asymmetric 1 Tall Portrait + 2 Stacked Editorial Cards -->
+            <div class="nep-cat-asymmetric">
+                <a class="nep-cat-card nep-cat-card-tall" style="aspect-ratio:auto" th:href="@{/products(gender='FEMALE')}">
+                    <img src="/images/products/vay-dam-dam-suong-cong-so-den-1.jpg" alt="Thời trang Nữ" loading="lazy">
+                    <div class="nep-cat-card-overlay">
+                        <span class="nep-cat-card-kicker">Thời trang nữ</span>
+                        <div class="nep-cat-card-title display-6">Đồ Nữ</div>
+                        <div class="nep-cat-card-sub">Đầm suông, blazer cắt may chuẩn phom và sơ mi lụa đương đại</div>
+                    </div>
+                </a>
+                <div class="nep-cat-stack">
+                    <a class="nep-cat-card nep-cat-card-wide" style="aspect-ratio:auto" th:href="@{/products(gender='MALE')}">
+                        <img src="/images/products/ao-so-mi-oxford-dai-tay-trang-1.jpg" alt="Thời trang Nam" loading="lazy">
+                        <div class="nep-cat-card-overlay">
+                            <span class="nep-cat-card-kicker">Thời trang nam</span>
+                            <div class="nep-cat-card-title h3">Đồ Nam</div>
+                            <div class="nep-cat-card-sub">Sơ mi Oxford, quần chinos, áo polo &amp; áo khoác thanh lịch</div>
+                        </div>
+                    </a>
+                    <a class="nep-cat-card nep-cat-card-wide" style="aspect-ratio:auto" th:href="@{/lookbook}">
+                        <img src="/images/products/ao-khoac-trench-coat-be-1.jpg" alt="Bộ ảnh phối đồ 2027" loading="lazy">
+                        <div class="nep-cat-card-overlay">
+                            <span class="nep-cat-card-kicker">Gợi ý phối đồ</span>
+                            <div class="nep-cat-card-title h3">Bộ ảnh &amp; Mua trọn bộ</div>
+                            <div class="nep-cat-card-sub">Phối đồ hoàn chỉnh từ các bộ sưu tập mới nhất của NẾP</div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            <div class="nep-cat-grid"
+                 th:with="anh=${ {'OFFICE': 'ao-khoac-ao-blazer-basic-be-1', 'ACTIVE': 'ao-khoac-bomber-reu-1', 'DRESS': 'vay-dam-chan-vay-chu-a-den-1', 'BASIC': 'ao-so-mi-linen-co-tau-be-1'} }">
+                <a class="nep-cat-card" th:each="s : ${navStyles}" th:href="@{/products(style=${s})}">
+                    <img th:src="@{/images/products/{f}.jpg(f=${anh[s.name()]})}" th:alt="${s.label}" loading="lazy">
+                    <div class="nep-cat-card-overlay">
+                        <div class="nep-cat-card-title" th:text="${s.label}">Công sở</div>
+                        <div class="nep-cat-card-sub" th:text="${s.description}">Mô tả</div>
+                    </div>
+                </a>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-4 pt-2">
+                <span class="small fw-semibold text-uppercase me-2" style="letter-spacing:.08em;color:var(--fc-wine)">Danh mục:</span>
+                <a class="btn btn-sm btn-outline-secondary bg-white" th:each="c : ${navCategories}"
+                   th:href="@{/products(category=${c.id})}" th:text="${c.name}">Danh mục</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. NEW ARRIVALS (Crisp White Gallery Canvas) -->
+    <section class="nep-section nep-section-white border-top">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">Hàng mới về</span>
+                    <h2 class="section-heading">Thiết kế mới ra mắt</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/products(sort='new')}">Xem tất cả hàng mới</a>
+            </div>
+            <div class="product-grid" th:if="${!newest.isEmpty()}">
+                <th:block th:each="p : ${newest.content}">
+                    <article th:replace="~{shop/fragments :: card(${p}, ${stats})}"></article>
+                </th:block>
+            </div>
+            <div class="text-center py-5 text-muted" th:if="${newest.isEmpty()}">
+                Sản phẩm mới đang được cập nhật.
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. BEST SELLERS (Warm Sand Editorial Band) -->
+    <section class="nep-section nep-section-sand" th:if="${!bestSellers.isEmpty()}">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">Bán chạy nhất</span>
+                    <h2 class="section-heading">Được khách hàng lựa chọn nhiều nhất</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/products(sort='sold')}">Xem bảng xếp hạng</a>
+            </div>
+            <div class="product-grid">
+                <th:block th:each="p : ${bestSellers}">
+                    <article th:replace="~{shop/fragments :: card(${p}, ${stats})}"></article>
+                </th:block>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. FEATURED COLLECTION (Signature Wine Burgundy Editorial Showcase) -->
+    <section class="nep-section nep-section-wine" th:if="${!featured.isEmpty()}">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">Tuyển chọn đặc biệt</span>
+                    <h2 class="section-heading">Tuyển chọn nổi bật từ NẾP</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/products(style='OFFICE')}">Khám phá bộ sưu tập</a>
+            </div>
+            <div class="nep-featured-grid">
+                <a class="nep-featured-hero" th:href="@{/products(style='OFFICE')}">
+                    <img src="/images/products/ao-khoac-trench-coat-be-1.jpg" alt="Thiết kế cắt may NẾP" loading="lazy">
+                    <div class="nep-featured-hero-body">
+                        <span class="nep-hero-kicker mb-2">CẮT MAY CHUẨN PHOM</span>
+                        <h3 class="font-display h2 text-white mb-2">Đường cắt gọn gàng cho mọi lịch trình</h3>
+                        <p class="small mb-3" style="color:rgba(243,239,232,.85)">
+                            Blazer, sơ mi Oxford và quần ống suông được hoàn thiện tinh giản để bạn mặc đẹp suốt cả tuần.
+                        </p>
+                        <span class="nep-btn-light py-2 px-3">Mua ngay <i class="bi bi-arrow-right"></i></span>
+                    </div>
+                </a>
+                <div class="nep-featured-mini-grid">
+                    <th:block th:each="p, st : ${featured}" th:if="${st.index < 4}">
+                        <article th:replace="~{shop/fragments :: card(${p}, ${stats})}"></article>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. LOOKBOOK / SHOP THE LOOK (Warm Ivory) -->
+    <section class="nep-section nep-section-ivory" th:if="${lookbooks != null and !lookbooks.isEmpty()}">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">Bộ ảnh &amp; Mua trọn bộ</span>
+                    <h2 class="section-heading">Cảm hứng phối đồ thực tế</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/lookbook}">Xem toàn bộ bộ ảnh</a>
+            </div>
+            <div class="nep-lookbook-grid">
+                <a class="nep-lookbook-card" th:each="lb : ${lookbooks}" th:href="@{/lookbook/{slug}(slug=${lb.slug})}">
+                    <div class="nep-lookbook-media">
+                        <img th:src="${lb.coverImageUrl ?: '/images/banners/trang-chu-bo-suu-tap.jpg'}"
+                             th:alt="${lb.title}" loading="lazy">
+                        <span class="nep-lookbook-pill">
+                            Mua trọn bộ · <span th:text="${#lists.size(lb.items)}">0</span> món
+                        </span>
+                    </div>
+                    <div class="small text-wine fw-semibold text-uppercase" style="letter-spacing:.1em;font-size:.7rem" th:text="${lb.season ?: 'BỘ ẢNH NẾP'}">MÙA</div>
+                    <h3 class="h5 font-display mt-1 mb-1" th:text="${lb.title}">THE OFFICE EDIT</h3>
+                    <p class="small text-muted mb-0" th:text="${lb.subtitle}">Mô tả ngắn</p>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. SEASONAL CAMPAIGN (Split-Screen Espresso Editorial) -->
+    <section class="nep-section nep-section-ivory pt-0">
+        <div class="container">
+            <div class="nep-seasonal-split"
+                 th:with="scTitle=${seasonalCampaign != null ? seasonalCampaign.title : 'XUÂN / HÈ 2027'},
+                          scSub=${seasonalCampaign != null and seasonalCampaign.subtitle != null ? seasonalCampaign.subtitle : 'Nhẹ nhàng. Thoải mái mỗi ngày.'},
+                          scDesc=${seasonalCampaign != null and seasonalCampaign.description != null ? seasonalCampaign.description : 'Chất liệu linen thoáng nhẹ, cotton 240gsm và bảng màu đương đại tinh tế cho nhịp sống đô thị.'},
+                          scImg=${seasonalCampaign != null and seasonalCampaign.bannerUrl != null ? seasonalCampaign.bannerUrl : '/images/banners/trang-chu-bo-suu-tap.jpg'},
+                          scCta=${seasonalCampaign != null and seasonalCampaign.ctaLabel != null ? seasonalCampaign.ctaLabel : 'KHÁM PHÁ BỘ SƯU TẬP'},
+                          scUrl=${seasonalCampaign != null and seasonalCampaign.ctaUrl != null ? seasonalCampaign.ctaUrl : '/lookbook'}">
+                <div class="nep-seasonal-split-media">
+                    <img th:src="${scImg}" th:alt="${scTitle}" loading="lazy">
+                </div>
+                <div class="nep-seasonal-split-body">
+                    <span class="nep-hero-kicker mb-3" th:text="${scTitle}">XUÂN / HÈ 2027</span>
+                    <h2 class="font-display display-6 text-white mb-3" th:text="${scSub}">Light Layers. Everyday Ease.</h2>
+                    <p class="mb-4" style="color:rgba(243,239,232,.82)" th:text="${scDesc}"></p>
+                    <a class="nep-btn-light" th:href="${scUrl}">
+                        <span th:text="${scCta}">KHÁM PHÁ BỘ SƯU TẬP</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. SPECIAL OFFERS (Crisp White Canvas + Wine Voucher Tickets) -->
+    <section class="nep-section nep-section-white border-top" th:if="${!vouchers.isEmpty() or !onSale.isEmpty()}">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">Ưu đãi đặc biệt</span>
+                    <h2 class="section-heading">Ưu đãi &amp; Mã giảm giá hiện hành</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/products(onSale=true)}">Xem tất cả ưu đãi</a>
+            </div>
+            <div class="row g-3 mb-4" th:if="${!vouchers.isEmpty()}">
+                <div class="col-sm-6 col-lg-3" th:each="v : ${vouchers}">
+                    <div class="voucher-card h-100">
+                        <div class="small text-wine fw-bold text-uppercase mb-1" style="letter-spacing:.09em">Mã ưu đãi</div>
+                        <div class="fw-semibold mb-1" th:text="${v.name}">Giảm 10%</div>
+                        <div class="small text-muted mb-3" th:text="${v.description ?: 'Nhập mã tại bước thanh toán'}"></div>
+                        <button type="button" class="btn btn-sm btn-outline-accent align-self-start mt-auto"
+                                th:attr="data-copy-code=${v.code}">
+                            <i class="bi bi-copy me-1"></i>Chép mã <strong th:text="${v.code}">WELCOME10</strong>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="product-grid" th:if="${!onSale.isEmpty()}">
+                <th:block th:each="p : ${onSale}">
+                    <article th:replace="~{shop/fragments :: card(${p}, ${stats})}"></article>
+                </th:block>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. WHY CHOOSE US (Warm Sand) -->
+    <section class="nep-section nep-section-sand">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">Vì sao chọn NẾP</span>
+                    <h2 class="section-heading">Trải nghiệm mua sắm đồng bộ toàn chuỗi</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/about}">Tìm hiểu về NẾP</a>
+            </div>
+            <div class="nep-pillars-grid">
+                <div class="nep-pillar">
+                    <span class="nep-pillar-icon"><i class="bi bi-geo-alt"></i></span>
+                    <h3 class="h6 fw-semibold mb-2">Tồn kho thật tại 3 chi nhánh</h3>
+                    <p class="small text-muted mb-0">Xem chính xác số lượng từng màu, từng size trên 3 miền Bắc · Trung · Nam trước khi đặt hoặc ghé thử.</p>
+                </div>
+                <div class="nep-pillar">
+                    <span class="nep-pillar-icon"><i class="bi bi-scissors"></i></span>
+                    <h3 class="h6 fw-semibold mb-2">Chất liệu chọn lọc</h3>
+                    <p class="small text-muted mb-0">Cotton 240gsm, linen tự nhiên và kaki đứng phom — ưu tiên độ bền và sự thoải mái cho mặc hằng ngày.</p>
+                </div>
+                <div class="nep-pillar">
+                    <span class="nep-pillar-icon"><i class="bi bi-truck"></i></span>
+                    <h3 class="h6 fw-semibold mb-2">Miễn phí giao &amp; Nhận tại cửa hàng</h3>
+                    <p class="small text-muted mb-0">Miễn phí giao hàng cho đơn từ 500.000 ₫ hoặc chọn nhận trực tiếp tại chi nhánh gần bạn hoàn toàn 0 ₫.</p>
+                </div>
+                <div class="nep-pillar">
+                    <span class="nep-pillar-icon"><i class="bi bi-arrow-repeat"></i></span>
+                    <h3 class="h6 fw-semibold mb-2">Đổi trả linh hoạt 14 ngày</h3>
+                    <p class="small text-muted mb-0">Hỗ trợ đổi size, đổi mẫu hoặc hoàn tiền minh bạch trong 14 ngày khi sản phẩm còn nguyên tem mác.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 10. STORE LOCATOR (Warm Ivory — Visual Store Cards for 7 Branches) -->
+    <section class="nep-section nep-section-ivory">
+        <div class="container">
+            <div class="nep-section-head">
+                <div>
+                    <span class="nep-eyebrow">Hệ thống cửa hàng · 3 Miền</span>
+                    <h2 class="section-heading">Hệ thống 3 chi nhánh NẾP</h2>
+                </div>
+                <a class="nep-link-more" th:href="@{/stores}">Khám phá tất cả chi nhánh</a>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6 col-lg-4" th:each="b, st : ${navBranches}" th:if="${st.index < 6}">
+                    <article class="bg-white border rounded h-100 d-flex flex-column overflow-hidden">
+                        <div class="ratio ratio-16x9 bg-sand">
+                            <img th:src="${b.imageUrl ?: '/images/banners/trang-chu-bo-suu-tap.jpg'}"
+                                 th:alt="${b.name}" style="object-fit:cover" loading="lazy">
+                        </div>
+                        <div class="p-3 p-lg-4 d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                <h3 class="h6 font-display mb-0" th:text="${b.name}">NẾP Hà Nội</h3>
+                                <span class="small text-sage fw-semibold" th:text="${b.city ?: ''}">Hà Nội</span>
+                            </div>
+                            <p class="small text-muted mb-2" th:text="${b.address}">Địa chỉ</p>
+                            <div class="small text-secondary mb-3" th:if="${b.openingHours != null}">
+                                <i class="bi bi-clock me-1 text-wine"></i><span th:text="${b.openingHours}">09:00 - 21:30</span>
+                            </div>
+                            <a class="nep-link-more align-self-start mt-auto" th:href="@{/products(branch=${b.id})}">
+                                Xem hàng tại chi nhánh
+                            </a>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 11. NEWSLETTER (Warm Sand Editorial Bar) -->
+    <section class="nep-section nep-section-sand">
+        <div class="container">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-6">
+                    <span class="nep-eyebrow">Bản tin ưu đãi</span>
+                    <h2 class="section-heading mb-2">Nhận tin bộ sưu tập mới từ NẾP</h2>
+                    <p class="text-muted mb-0">
+                        Đăng ký email để nhận thông báo sớm về bộ sưu tập theo mùa, lịch mở bán và ưu đãi dành riêng cho thành viên.
+                    </p>
+                </div>
+                <div class="col-lg-6">
+                    <form id="newsletterForm" class="d-flex flex-column flex-sm-row gap-2">
+                        <label for="newsletterEmail" class="visually-hidden">Địa chỉ email của bạn</label>
+                        <input id="newsletterEmail" type="email" required maxlength="160"
+                               class="form-control form-control-lg bg-white"
+                               placeholder="Nhập địa chỉ email của bạn...">
+                        <button type="submit" class="btn btn-wine btn-lg px-4 text-nowrap">Đăng ký</button>
+                    </form>
+                    <div id="newsletterStatus" class="small mt-2 d-none" role="status"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Modal WATCH CAMPAIGN (Full video player có điều khiển & âm thanh) -->
+<div class="modal fade" id="campaignVideoModal" tabindex="-1" aria-labelledby="campaignVideoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-dark border-0 overflow-hidden">
+            <div class="modal-header border-0 pb-0">
+                <h2 id="campaignVideoLabel" class="h6 text-white mb-0 text-uppercase" style="letter-spacing:.12em"
+                    th:text="${heroCampaign != null ? heroCampaign.title : 'CHIẾN DỊCH NẾP 2027'}">CHIẾN DỊCH NẾP 2027</h2>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body p-3">
+                <video id="modalCampaignVideo" class="w-100 rounded" controls playsinline style="max-height:76vh;background:#000"
+                       th:poster="${heroCampaign != null and heroCampaign.posterUrl != null ? heroCampaign.posterUrl : '/images/banners/trang-chu-hero.jpg'}">
+                    <source th:src="${heroCampaign != null and heroCampaign.videoUrl != null ? heroCampaign.videoUrl : '/videos/nep-campaign-2026.mp4'}" type="video/mp4">
+                </video>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 12. BOTTOM-DOCKED PROMO CAROUSEL ("KHUYẾN MÃI CỦA BẠN" — hiện khi mới vào trang chủ) -->
+<aside id="nepPromoDock" class="nep-promo-dock" aria-label="Khuyến mãi của bạn">
+    <button type="button" id="nepPromoDockToggle" class="nep-promo-dock-handle" aria-expanded="true" aria-controls="nepPromoDockBody">
+        <span>Khuyến mãi của bạn</span>
+        <i class="bi bi-chevron-down"></i>
+    </button>
+    <div id="nepPromoDockBody" class="nep-promo-dock-inner">
+        <button type="button" class="nep-promo-arrow prev" id="nepPromoPrev" aria-label="Ưu đãi trước">
+            <i class="bi bi-chevron-left"></i>
+        </button>
+
+        <div class="nep-promo-track" id="nepPromoTrack">
+            <!-- Card 1: End of Season Sale -->
+            <a class="nep-promo-card tone-crimson" th:href="@{/products(onSale=true)}">
+                <div class="nep-promo-card-copy">
+                    <span class="nep-promo-brand">NẾP · XẢ HÀNG CUỐI MÙA</span>
+                    <div class="nep-promo-big">GIẢM 25%</div>
+                    <div class="nep-promo-sub">Áo khoác, sơ mi &amp; thiết kế chọn lọc</div>
+                    <span class="nep-promo-code-chip">MUA NGAY &rarr;</span>
+                </div>
+                <div class="nep-promo-card-media">
+                    <img src="/images/products/ao-khoac-ao-blazer-basic-be-1.jpg" alt="Giảm giá cuối mùa NẾP" decoding="async">
+                </div>
+            </a>
+
+            <!-- Card 2: Voucher WELCOME10 -->
+            <a class="nep-promo-card tone-espresso" th:href="@{/products}" data-copy-code="WELCOME10">
+                <div class="nep-promo-card-copy">
+                    <span class="nep-promo-brand">ƯU ĐÃI THÀNH VIÊN</span>
+                    <div class="nep-promo-big">GIẢM 10%</div>
+                    <div class="nep-promo-sub">Đơn từ 300.000 ₫ · Tối đa 100.000 ₫</div>
+                    <span class="nep-promo-code-chip"><i class="bi bi-copy"></i> WELCOME10</span>
+                </div>
+                <div class="nep-promo-card-media">
+                    <img src="/images/products/ao-so-mi-linen-co-tau-be-1.jpg" alt="Mã WELCOME10" decoding="async">
+                </div>
+            </a>
+
+            <!-- Card 3: Voucher FREESHIP -->
+            <a class="nep-promo-card tone-ivory" th:href="@{/products(sort='new')}" data-copy-code="FREESHIP">
+                <div class="nep-promo-card-copy">
+                    <span class="nep-promo-brand">GIAO HÀNG TOÀN QUỐC</span>
+                    <div class="nep-promo-big">MIỄN PHÍ SHIP</div>
+                    <div class="nep-promo-sub">Giảm đến 50.000 ₫ phí ship đơn từ 200K</div>
+                    <span class="nep-promo-code-chip"><i class="bi bi-copy"></i> FREESHIP</span>
+                </div>
+                <div class="nep-promo-card-media">
+                    <img src="/images/products/ao-thun-basic-cotton-trang-1.jpg" alt="Mã FREESHIP" decoding="async">
+                </div>
+            </a>
+
+            <!-- Card 4: Voucher OUTERWEAR15 -->
+            <a class="nep-promo-card tone-olive" th:href="@{/products(category=6)}" data-copy-code="OUTERWEAR15">
+                <div class="nep-promo-card-copy">
+                    <span class="nep-promo-brand">ÁO KHOÁC NỔI BẬT</span>
+                    <div class="nep-promo-big">GIẢM 15%</div>
+                    <div class="nep-promo-sub">Áo khoác, Blazer, Bomber · Đơn từ 400K</div>
+                    <span class="nep-promo-code-chip"><i class="bi bi-copy"></i> OUTERWEAR15</span>
+                </div>
+                <div class="nep-promo-card-media">
+                    <img src="/images/products/ao-khoac-bomber-reu-1.jpg" alt="Mã OUTERWEAR15" decoding="async">
+                </div>
+            </a>
+
+            <!-- Card 5: Voucher FASHION50K -->
+            <a class="nep-promo-card tone-charcoal" th:href="@{/products(sort='sold')}" data-copy-code="FASHION50K">
+                <div class="nep-promo-card-copy">
+                    <span class="nep-promo-brand">ƯU ĐÃI ĐƠN TỪ 500K</span>
+                    <div class="nep-promo-big">-50.000₫</div>
+                    <div class="nep-promo-sub">Áp dụng mọi sản phẩm tại 3 chi nhánh</div>
+                    <span class="nep-promo-code-chip"><i class="bi bi-copy"></i> FASHION50K</span>
+                </div>
+                <div class="nep-promo-card-media">
+                    <img src="/images/products/ao-so-mi-oxford-dai-tay-trang-1.jpg" alt="Mã FASHION50K" loading="lazy">
+                </div>
+            </a>
+
+            <!-- Card 6: Lookbook Shop The Look -->
+            <a class="nep-promo-card tone-sand" th:href="@{/lookbook}">
+                <div class="nep-promo-card-copy">
+                    <span class="nep-promo-brand">PHỐI ĐỒ 2027</span>
+                    <div class="nep-promo-big">MUA TRỌN BỘ</div>
+                    <div class="nep-promo-sub">Chọn trọn bộ phối đồ &amp; kiểm tồn tại 3 chi nhánh</div>
+                    <span class="nep-promo-code-chip">KHÁM PHÁ &rarr;</span>
+                </div>
+                <div class="nep-promo-card-media">
+                    <img src="/images/products/vay-dam-dam-suong-cong-so-den-1.jpg" alt="Phối đồ 2027" loading="lazy">
+                </div>
+            </a>
+        </div>
+
+        <button type="button" class="nep-promo-arrow next" id="nepPromoNext" aria-label="Ưu đãi tiếp theo">
+            <i class="bi bi-chevron-right"></i>
+        </button>
+    </div>
+</aside>
+
+<!-- 13. FOOTER -->
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+
+<script>
+    (() => {
+        // Bottom-Docked Promo Carousel ("Khuyến mãi của bạn")
+        const dock = document.getElementById('nepPromoDock');
+        const toggleBtn = document.getElementById('nepPromoDockToggle');
+        const topBtn = document.getElementById('topOpenPromoBtn');
+        const track = document.getElementById('nepPromoTrack');
+        const prevBtn = document.getElementById('nepPromoPrev');
+        const nextBtn = document.getElementById('nepPromoNext');
+        const DOCK_KEY = 'nep_promo_dock_collapsed';
+
+        if (dock && toggleBtn) {
+            const setCollapsed = (collapsed) => {
+                dock.classList.toggle('is-collapsed', collapsed);
+                toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+                try { sessionStorage.setItem(DOCK_KEY, collapsed ? '1' : '0'); } catch (_) {}
+            };
+            try {
+                if (sessionStorage.getItem(DOCK_KEY) === '1') {
+                    dock.classList.add('is-collapsed');
+                    toggleBtn.setAttribute('aria-expanded', 'false');
+                }
+            } catch (_) {}
+
+            toggleBtn.addEventListener('click', () => {
+                setCollapsed(!dock.classList.contains('is-collapsed'));
+            });
+            topBtn?.addEventListener('click', () => {
+                setCollapsed(false);
+            });
+        } else if (topBtn) {
+            topBtn.addEventListener('click', () => { location.href = '/products?onSale=true'; });
+        }
+
+        if (track) {
+            const step = () => Math.max(260, track.clientWidth * 0.5);
+            prevBtn?.addEventListener('click', () => {
+                if (track.scrollLeft <= 10) {
+                    track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+                } else {
+                    track.scrollBy({ left: -step(), behavior: 'smooth' });
+                }
+            });
+            nextBtn?.addEventListener('click', () => {
+                if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 10) {
+                    track.scrollTo({ left: 0, behavior: 'smooth' });
+                } else {
+                    track.scrollBy({ left: step(), behavior: 'smooth' });
+                }
+            });
+
+            // Auto-slide nhẹ nhàng mỗi 5 giây, tạm dừng khi rê chuột vào
+            let hovered = false;
+            dock?.addEventListener('mouseenter', () => { hovered = true; });
+            dock?.addEventListener('mouseleave', () => { hovered = false; });
+            setInterval(() => {
+                if (hovered || !dock || dock.classList.contains('is-collapsed')) return;
+                if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 10) {
+                    track.scrollTo({ left: 0, behavior: 'smooth' });
+                } else {
+                    track.scrollBy({ left: Math.max(260, track.clientWidth * 0.25), behavior: 'smooth' });
+                }
+            }, 5000);
+        }
+
+        // Hero Carousel & Video Play/Pause/Mute controls
+        const heroCarousel = document.getElementById('heroCampaignCarousel');
+        const videoControls = document.getElementById('heroVideoControls');
+        const btnToggle = document.getElementById('heroVideoToggle');
+        const btnMute = document.getElementById('heroVideoMute');
+
+        const getActiveSlideVideo = () => heroCarousel ? heroCarousel.querySelector('.carousel-item.active video.nep-slide-video') : document.getElementById('heroCampaignVideo');
+
+        const syncVideoControls = () => {
+            const activeVid = getActiveSlideVideo();
+            if (videoControls) {
+                videoControls.style.display = activeVid ? '' : 'none';
+            }
+            if (activeVid && btnToggle) {
+                btnToggle.innerHTML = activeVid.paused ? '<i class="bi bi-play-fill"></i>' : '<i class="bi bi-pause-fill"></i>';
+                btnToggle.setAttribute('aria-label', activeVid.paused ? 'Phát video' : 'Tạm dừng video');
+            }
+            if (activeVid && btnMute) {
+                btnMute.innerHTML = activeVid.muted ? '<i class="bi bi-volume-mute-fill"></i>' : '<i class="bi bi-volume-up-fill"></i>';
+                btnMute.setAttribute('aria-label', activeVid.muted ? 'Bật âm thanh' : 'Tắt âm thanh');
+            }
+        };
+
+        if (heroCarousel) {
+            heroCarousel.addEventListener('slid.bs.carousel', () => {
+                heroCarousel.querySelectorAll('video.nep-slide-video').forEach(v => v.pause());
+                const activeVid = getActiveSlideVideo();
+                if (activeVid) activeVid.play().catch(() => {});
+                syncVideoControls();
+            });
+            syncVideoControls();
+        }
+
+        if (btnToggle) {
+            btnToggle.addEventListener('click', () => {
+                const video = getActiveSlideVideo();
+                if (!video) return;
+                if (video.paused) {
+                    video.play().catch(() => {});
+                } else {
+                    video.pause();
+                }
+                setTimeout(syncVideoControls, 50);
+            });
+        }
+        if (btnMute) {
+            btnMute.addEventListener('click', () => {
+                const video = getActiveSlideVideo();
+                if (!video) return;
+                video.muted = !video.muted;
+                syncVideoControls();
+            });
+        }
+
+        // Watch Campaign Modal auto play/pause (hỗ trợ nhiều video từ các slide khác nhau)
+        const modalEl = document.getElementById('campaignVideoModal');
+        const modalVideo = document.getElementById('modalCampaignVideo');
+        const modalLabel = document.getElementById('campaignVideoLabel');
+        document.querySelectorAll('.js-open-campaign-video').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (modalLabel && btn.dataset.videoTitle) modalLabel.textContent = btn.dataset.videoTitle;
+                if (modalVideo && btn.dataset.videoUrl) {
+                    const srcEl = modalVideo.querySelector('source');
+                    if (srcEl && srcEl.getAttribute('src') !== btn.dataset.videoUrl) {
+                        srcEl.setAttribute('src', btn.dataset.videoUrl);
+                        if (btn.dataset.videoPoster) modalVideo.setAttribute('poster', btn.dataset.videoPoster);
+                        modalVideo.load();
+                    }
+                }
+            });
+        });
+        if (modalEl && modalVideo) {
+            modalEl.addEventListener('shown.bs.modal', () => {
+                const video = getActiveSlideVideo();
+                if (video) video.pause();
+                modalVideo.currentTime = 0;
+                modalVideo.play().catch(() => {});
+            });
+            modalEl.addEventListener('hidden.bs.modal', () => {
+                modalVideo.pause();
+                const video = getActiveSlideVideo();
+                if (video) video.play().catch(() => {});
+                syncVideoControls();
+            });
+        }
+
+        // Newsletter real API submission
+        const nlForm = document.getElementById('newsletterForm');
+        const nlEmail = document.getElementById('newsletterEmail');
+        const nlStatus = document.getElementById('newsletterStatus');
+        if (nlForm && nlEmail && nlStatus) {
+            nlForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const email = nlEmail.value.trim();
+                if (!email) return;
+                const csrf = window.fcCsrf ? window.fcCsrf() : { header: 'X-XSRF-TOKEN', token: '' };
+                nlStatus.className = 'small mt-2 text-muted';
+                nlStatus.textContent = 'Đang gửi đăng ký...';
+                try {
+                    const res = await fetch('/api/newsletter/subscribe', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            [csrf.header]: csrf.token
+                        },
+                        body: JSON.stringify({ email })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok && data.ok) {
+                        nlStatus.className = 'small mt-2 text-accent fw-medium';
+                        nlStatus.textContent = data.message || 'Đăng ký nhận bản tin thành công!';
+                        nlEmail.value = '';
+                        window.fcToast?.(nlStatus.textContent, 'success');
+                    } else {
+                        nlStatus.className = 'small mt-2 text-danger';
+                        nlStatus.textContent = data.message || 'Vui lòng kiểm tra lại địa chỉ email.';
+                    }
+                } catch (_) {
+                    nlStatus.className = 'small mt-2 text-danger';
+                    nlStatus.textContent = 'Không thể kết nối máy chủ, vui lòng thử lại.';
+                }
+            });
+        }
+    })();
+</script>
+</body>
+</html>
