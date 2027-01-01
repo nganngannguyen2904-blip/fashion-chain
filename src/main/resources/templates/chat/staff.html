@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Chat hỗ trợ khách hàng')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('chat')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Chat hỗ trợ khách hàng', 'Chat')}"></header>
+        <main class="admin-content">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="section-card overflow-hidden">
+                        <div class="p-3 border-bottom fw-semibold small">Danh sách hội thoại</div>
+                        <div id="chatInbox" class="list-group list-group-flush">
+                            <a th:each="m : ${inbox}" class="list-group-item list-group-item-action py-3"
+                               th:classappend="${conversation != null and m.customerId == conversation.customerId} ? 'active bg-dark border-dark'"
+                               th:attr="data-customer-id=${m.customerId}" th:href="@{/admin/chat(customerId=${m.customerId})}">
+                                <div class="fw-semibold small" th:text="${m.customerName}"></div>
+                                <div class="small text-truncate chat-preview opacity-75"
+                                     th:text="${(m.fromStaff ? 'Bạn: ' : '') + m.content}"></div>
+                            </a>
+                            <div th:if="${#lists.isEmpty(inbox)}" class="list-group-item text-muted small py-4 text-center">
+                                Chưa có hội thoại nào.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="section-card p-3" th:if="${conversation}">
+                        <h2 class="h6 fw-semibold mb-3" th:text="'Hội thoại với: ' + ${conversation.customerName}"></h2>
+                        <div th:replace="~{chat/fragments :: box(${conversation}, 'staff')}"></div>
+                    </div>
+                    <div class="fc-empty" th:unless="${conversation}">
+                        <i class="bi bi-chat-dots d-block mb-2"></i>
+                        <p class="small text-muted mb-0">Chọn một hội thoại bên trái để bắt đầu hỗ trợ khách hàng.</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+<script th:src="@{/js/chat.js}"></script>
+</body>
+</html>

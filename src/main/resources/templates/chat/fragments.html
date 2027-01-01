@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Khung hội thoại; tin nhắn render bằng th:text nên mọi ký tự HTML đều được escape -->
+<div th:fragment="box(conversation, mine)" id="chat" class="card"
+     th:attr="data-customer-id=${conversation.customerId},data-mine=${mine}">
+    <div id="chatBox" class="chat-box card-body" aria-live="polite">
+        <div th:each="m : ${conversation.messages}" class="chat-msg rounded-3 px-3 py-2 mb-2"
+             th:classappend="${m.fromStaff == (mine == 'staff')} ? 'mine' : 'theirs'">
+            <div class="small opacity-75" th:text="${m.senderName} + ' · ' + ${m.time}"></div>
+            <div th:text="${m.content}"></div>
+        </div>
+        <p th:if="${#lists.isEmpty(conversation.messages)}" class="chat-empty text-muted text-center my-5">Chưa có tin nhắn.</p>
+    </div>
+    <div class="card-footer">
+        <div id="chatError" class="alert alert-danger py-1 px-2 small d-none" role="alert"></div>
+        <form id="chatForm" class="d-flex gap-2">
+            <label for="chatInput" class="visually-hidden">Tin nhắn</label>
+            <textarea id="chatInput" class="form-control" rows="1" maxlength="1000" placeholder="Nhập tin nhắn... (Enter để gửi)" required></textarea>
+            <button class="btn btn-dark" type="submit" aria-label="Gửi"><i class="bi bi-send"></i></button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

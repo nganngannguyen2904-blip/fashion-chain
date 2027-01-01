@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Hỗ trợ')}"></head>
+<body>
+<nav th:replace="~{layout/base :: navbar}"></nav>
+<main class="container py-4" style="max-width: 760px">
+    <h1 class="h4 mb-1">Chat với cửa hàng</h1>
+    <p class="text-muted small">Nhân viên các chi nhánh sẽ trả lời bạn tại đây.</p>
+    <div th:replace="~{chat/fragments :: box(${conversation}, 'customer')}"></div>
+</main>
+<footer th:replace="~{layout/base :: footer}"></footer>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<script th:src="@{/js/chat.js}"></script>
+</body>
+</html>
