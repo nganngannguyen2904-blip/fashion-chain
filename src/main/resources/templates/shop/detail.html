@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head(${view.product.name})}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="small mb-3">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a th:href="@{/}" class="text-muted text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/products(category=${view.product.category.id})}"
+                                           class="text-muted text-decoration-none" th:text="${view.product.category.name}">Danh mục</a></li>
+            <li class="breadcrumb-item active" th:text="${view.product.name}">Sản phẩm</li>
+        </ol>
+    </nav>
+
+    <div class="mb-5 pb-lg-4">
+        <div class="row g-4 g-lg-5">
+            <!-- Left: Multi-Image Gallery + Zoom (đồng bộ động theo màu sắc đang chọn) -->
+            <div class="col-lg-6">
+                <button type="button" class="detail-gallery-main" id="galleryZoomTrigger" aria-label="Phóng to ảnh">
+                    <img id="mainProductImg" th:src="${initialMainImageUrl ?: (view.product.imageUrl ?: '/images/no-image.svg')}"
+                         th:alt="${view.product.name}">
+                </button>
+                <div id="colorFallbackNotice" class="small text-muted mt-2 d-none" role="status"
+                     th:attr="data-admin-edit-url=${#authorization.expression('hasRole(''ADMIN'')')} ? '/admin/products/' + ${view.product.id} + '/edit' : ''"></div>
+                <div class="detail-thumbs" id="productGalleryThumbs"></div>
+            </div>
+
+            <!-- Right: Info + Variant Selection + Branch Stock -->
+            <div class="col-lg-6 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                    <h1 class="font-display h2 mb-0" th:text="${view.product.name}">Tên sản phẩm</h1>
+                    <button sec:authorize="hasRole('CUSTOMER')" type="button"
+                            class="btn btn-sm btn-outline-secondary text-nowrap"
+                            th:classappend="${wishlistIds != null and wishlistIds.contains(view.product.id)} ? 'text-danger border-danger'"
+                            th:attr="data-wishlist-toggle=${view.product.id}">
+                        <i class="bi" th:classappend="${wishlistIds != null and wishlistIds.contains(view.product.id)} ? 'bi-heart-fill' : 'bi-heart'"></i>
+                        <span class="ms-1">Lưu</span>
+                    </button>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-3 small text-muted mb-3">
+                    <a th:href="@{/products(style=${view.product.style})}" th:text="${view.product.style.label}">Phong cách</a>
+                    <span th:if="${ratingSummary.count > 0}">
+                        <i class="bi bi-star-fill star-filled me-1"></i>
+                        <strong class="text-dark" th:text="${ratingSummary.average}">5.0</strong>
+                        (<span th:text="${ratingSummary.count}">0</span> đánh giá)
+                    </span>
+                    <span th:if="${stats.sold(view.product.id) > 0}" th:text="'Đã bán ' + ${stats.sold(view.product.id)}">Đã bán 0</span>
+                    <span th:text="${stats.branchesInStock(view.product.id) > 0} ? 'Còn ở ' + ${stats.branchesInStock(view.product.id)} + ' chi nhánh' : 'Tạm hết hàng'">Còn tại 0 chi nhánh</span>
+                </div>
+
+                <div class="mb-4 d-flex align-items-baseline flex-wrap gap-3">
+                    <span class="fs-2 fw-bold" th:classappend="${view.product.onSale} ? 'text-wine'"
+                          th:insert="~{layout/base :: vnd(${view.product.price})}"></span>
+                    <span class="text-muted text-decoration-line-through fs-5" th:if="${view.product.onSale}"
+                          th:insert="~{layout/base :: vnd(${view.product.originalPrice})}"></span>
+                    <span class="p-badge-sale" th:if="${view.product.onSale}"
+                          th:text="'Giảm ' + ${view.product.discountPercent} + '%'"></span>
+                </div>
+
+                <div th:replace="~{layout/base :: alerts}"></div>
+
+                <!-- Color Selector (tự động nạp động từ database theo từng sản phẩm) -->
+                <div class="mb-3">
+                    <div class="opt-label">Màu: <span id="selectedColorName" class="fw-normal"></span></div>
+                    <div class="d-flex flex-wrap gap-2" id="colorGroup">
+                        <th:block th:each="c, st : ${colorMedia.colors}">
+                            <input type="radio" class="btn-check" name="optColor" th:id="'col-' + ${st.index}"
+                                   th:value="${c.id}" th:attr="data-color-code=${c.code},data-color-name=${c.name}" autocomplete="off">
+                            <label th:class="${c.hexCode != null ? 'color-option' : 'pill'}" th:for="'col-' + ${st.index}" th:title="${c.name}">
+                                <span class="color-swatch-dot" th:if="${c.hexCode != null}" th:style="'background:' + ${c.hexCode}"></span>
+                                <span th:classappend="${c.hexCode != null ? 'visually-hidden' : ''}" th:text="${c.name}">Màu</span>
+                            </label>
+                        </th:block>
+                    </div>
+                </div>
+
+                <!-- Size Selector + Size Guide Modal Button -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="opt-label mb-0">Size</div>
+                        <button type="button" class="btn btn-link btn-sm p-0" th:unless="${view.product.sizeGuideType.name() == 'ACCESSORY'}"
+                                data-bs-toggle="modal" data-bs-target="#sizeGuideModal">
+                            Bảng size
+                        </button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-2" id="sizeGroup">
+                        <th:block th:each="s, st : ${view.sizes}">
+                            <input type="radio" class="btn-check" name="optSize" th:id="'sz-' + ${st.index}"
+                                   th:value="${s}" autocomplete="off">
+                            <label class="pill" th:for="'sz-' + ${st.index}" th:text="${s}">Size</label>
+                        </th:block>
+                    </div>
+                </div>
+
+                <!-- Real-Time Per-Branch Inventory Table -->
+                <div class="mb-4">
+                    <div class="opt-label">Lấy hàng ở chi nhánh</div>
+                    <div class="border-top" id="branchStockBox">
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-hairline"
+                             th:each="b : ${view.branches}">
+                            <label class="d-flex align-items-center gap-2 mb-0 small cursor-pointer">
+                                <input type="radio" name="pickBranch" class="form-check-input mt-0"
+                                       th:value="${b.id}" th:checked="${b.id == preferredBranchId}">
+                                <span>
+                                    <strong th:text="${b.name}">Chi nhánh</strong>
+                                    <span class="d-block text-muted" th:text="${b.address}"></span>
+                                </span>
+                            </label>
+                            <span class="small fw-semibold branch-qty" th:attr="data-branch-qty=${b.id}"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add to cart / Buy now form -->
+                <form th:action="@{/cart/add}" method="post" id="addToCartForm" class="mt-auto">
+                    <input type="hidden" name="variantId" id="selectedVariantId">
+                    <input type="hidden" name="branchId" id="selectedBranchId">
+
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                        <div class="qty">
+                            <button type="button" id="qtyMinus" aria-label="Giảm">−</button>
+                            <input type="number" name="quantity" id="qtyInput" value="1" min="1" max="99" aria-label="Số lượng">
+                            <button type="button" id="qtyPlus" aria-label="Tăng">+</button>
+                        </div>
+                        <span id="stockStatusText" class="small text-muted">Chọn màu và size</span>
+                    </div>
+
+                    <!-- Nút Thêm vào giỏ hàng & Mua ngay (cho cả khách chưa đăng nhập — giống UNIQLO) -->
+                    <div class="buy-actions d-flex gap-2" sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')">
+                        <button type="submit" id="btnAddCart" class="btn btn-wine btn-lg flex-grow-1 text-uppercase fw-semibold" style="letter-spacing:.06em" disabled>
+                            Thêm vào giỏ hàng
+                        </button>
+                        <button type="submit" name="buyNow" value="true" id="btnBuyNow" class="btn btn-dark btn-lg flex-grow-1 text-uppercase fw-semibold" style="letter-spacing:.06em" disabled>
+                            Mua ngay
+                        </button>
+                    </div>
+                    <div class="mt-2 d-flex gap-2" sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')">
+                        <button type="button"
+                                class="btn btn-outline-secondary flex-grow-1 py-2 text-uppercase small fw-semibold"
+                                style="letter-spacing:.08em"
+                                th:classappend="${wishlistIds != null and wishlistIds.contains(view.product.id)} ? 'text-danger border-danger'"
+                                th:attr="data-wishlist-toggle=${view.product.id}">
+                            <i class="bi me-1" th:classappend="${wishlistIds != null and wishlistIds.contains(view.product.id)} ? 'bi-heart-fill' : 'bi-heart'"></i>
+                            <span th:text="${wishlistIds != null and wishlistIds.contains(view.product.id)} ? 'Đã thêm vào mục yêu thích' : 'Thêm vào mục yêu thích'">Thêm vào mục yêu thích</span>
+                        </button>
+                    </div>
+                    <div sec:authorize="hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')" class="alert alert-light border small mb-0">
+                        Tài khoản nhân viên không đặt hàng được. Bạn đăng nhập bằng tài khoản khách để mua.
+                    </div>
+                    <ul class="policy-list">
+                        <li><i class="bi bi-truck"></i>Miễn phí giao hàng cho đơn từ 500.000 ₫</li>
+                        <li><i class="bi bi-arrow-left-right"></i>Đổi trả trong 14 ngày khi còn tem mác</li>
+                        <li><i class="bi bi-cash"></i>Trả tiền khi nhận hàng hoặc qua VNPay</li>
+                    </ul>
+                </form>
+
+                <!-- So sánh & Đặt lịch Stylist nhanh -->
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <form th:action="@{/compare/add}" method="post">
+                        <input type="hidden" name="productId" th:value="${view.product.id}">
+                        <input type="hidden" name="back" th:value="'/products/' + ${view.product.slug}">
+                        <button type="submit" class="btn btn-outline-dark btn-sm">
+                            <i class="bi bi-columns-gap me-1"></i>So sánh sản phẩm
+                        </button>
+                    </form>
+                    <a th:href="@{/stylist}" class="btn btn-outline-accent btn-sm">
+                        <i class="bi bi-calendar-heart me-1"></i>Đặt lịch tư vấn phối đồ
+                    </a>
+                </div>
+
+                <!-- Product Details / Material / Fit & Care / Policy -->
+                <div class="accordion accordion-flush mt-4 border-top" id="productInfoAcc">
+                    <div class="accordion-item bg-transparent">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button px-0 bg-transparent fw-semibold small" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#accDesc">Mô tả, chất liệu &amp; form dáng</button>
+                        </h2>
+                        <div id="accDesc" class="accordion-collapse collapse show" data-bs-parent="#productInfoAcc">
+                            <div class="accordion-body px-0 pt-0 small text-secondary">
+                                <p th:text="${view.product.description ?: 'Sản phẩm này chưa có mô tả. Bạn nhắn cửa hàng để hỏi thêm nhé.'}"></p>
+                                <ul class="list-unstyled mb-0 d-flex flex-column gap-1">
+                                    <li th:if="${view.product.material != null}">
+                                        <strong>Chất liệu:</strong> <span th:text="${view.product.material}"></span>
+                                    </li>
+                                    <li>
+                                        <strong>Phong cách:</strong> <span th:text="${view.product.style.label}"></span>
+                                        <span th:if="${view.product.gender != null}" th:text="' · ' + ${view.product.gender.label}"></span>
+                                    </li>
+                                    <li>
+                                        <strong>Form dáng:</strong> Thiết kế tối giản, dễ vận động và giữ phom sau nhiều lần giặt.
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item bg-transparent">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed px-0 bg-transparent fw-semibold small" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#accCare">Hướng dẫn bảo quản</button>
+                        </h2>
+                        <div id="accCare" class="accordion-collapse collapse" data-bs-parent="#productInfoAcc">
+                            <div class="accordion-body px-0 pt-0 small text-secondary">
+                                <ul class="mb-0 ps-3">
+                                    <li>Giặt máy chế độ nhẹ dưới 30°C hoặc giặt tay với nước lạnh, lộn trái sản phẩm trước khi giặt.</li>
+                                    <li>Không sử dụng chất tẩy mạnh; giặt riêng đồ màu đậm và màu sáng.</li>
+                                    <li>Phơi nơi thoáng mát, tránh ánh nắng trực tiếp và ủi ở nhiệt độ trung bình.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item bg-transparent">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed px-0 bg-transparent fw-semibold small" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#accPolicy">Giao hàng &amp; đổi trả</button>
+                        </h2>
+                        <div id="accPolicy" class="accordion-collapse collapse" data-bs-parent="#productInfoAcc">
+                            <div class="accordion-body px-0 pt-0 small text-secondary">
+                                <ul class="mb-0 ps-3">
+                                    <li>Giao tiêu chuẩn miễn phí khi tiền hàng ở một chi nhánh từ 500.000 ₫. Mua ở hai chi nhánh thì tính thành hai đơn.</li>
+                                    <li>Chọn "Nhận tại cửa hàng" thì không mất phí giao và có thể thử trực tiếp tại chi nhánh.</li>
+                                    <li>Đổi hoặc trả trong 14 ngày từ lúc nhận hàng, sản phẩm còn nguyên tem mác. Vào đơn hàng, bấm "Gửi yêu cầu đổi trả".</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NẾP Fit Guide (Cảm nhận phom dáng từ khách đã mua) -->
+    <section id="fit-guide" class="mb-5 section-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <span class="nep-eyebrow">NẾP Fit Guide</span>
+                <h2 class="section-title mb-0">Phản hồi phom dáng từ khách đã mua</h2>
+            </div>
+            <span class="small text-muted" th:text="${fitStats.totalCount} + ' phản hồi hợp lệ'">0 phản hồi</span>
+        </div>
+
+        <div class="row g-3 mb-3" th:if="${fitStats.publishable}">
+            <div class="col-md-4">
+                <div class="small d-flex justify-content-between"><span>Hơi nhỏ</span><strong th:text="${fitStats.smallPercent} + '%'">0%</strong></div>
+                <div class="progress mt-1" style="height:8px"><div class="progress-bar bg-secondary" th:style="'width:' + ${fitStats.smallPercent} + '%'"></div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="small d-flex justify-content-between"><span>Đúng size</span><strong class="text-wine" th:text="${fitStats.trueToSizePercent} + '%'">0%</strong></div>
+                <div class="progress mt-1" style="height:8px"><div class="progress-bar" style="background:var(--fc-wine)" th:style="'width:' + ${fitStats.trueToSizePercent} + '%'"></div></div>
+            </div>
+            <div class="col-md-4">
+                <div class="small d-flex justify-content-between"><span>Hơi rộng</span><strong th:text="${fitStats.largePercent} + '%'">0%</strong></div>
+                <div class="progress mt-1" style="height:8px"><div class="progress-bar bg-secondary" th:style="'width:' + ${fitStats.largePercent} + '%'"></div></div>
+            </div>
+        </div>
+        <div class="small text-muted mb-3" th:unless="${fitStats.publishable}">
+            Thống kê tỷ lệ phom dáng sẽ được công bố khi có tối thiểu <strong th:text="${fitStats.minThreshold}">3</strong> phản hồi từ khách đã hoàn thành đơn hàng.
+        </div>
+
+        <form th:if="${!eligibleOrders.isEmpty()}" th:action="@{/products/{slug}/fit-feedback(slug=${view.product.slug})}" method="post" class="row g-2 pt-3 border-top">
+            <div class="col-md-3">
+                <select name="orderId" class="form-select form-select-sm" required>
+                    <option th:each="o : ${eligibleOrders}" th:value="${o.id}" th:text="'Đơn ' + ${o.code}"></option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="fitRating" class="form-select form-select-sm" required>
+                    <option th:each="fr : ${fitRatings}" th:value="${fr}" th:text="${fr.label}"></option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <input type="text" name="note" class="form-control form-control-sm" maxlength="400" placeholder="Ghi chú ngắn về độ vừa vặn...">
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-wine btn-sm">Gửi Fit Guide</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Product Q&A (Hỏi đáp sản phẩm) -->
+    <section id="product-qa" class="mb-5 section-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+                <span class="nep-eyebrow">Hỏi đáp sản phẩm</span>
+                <h2 class="section-title mb-0">Hỏi đáp về sản phẩm</h2>
+            </div>
+            <span class="small text-muted" th:text="${#lists.size(productQuestions)} + ' câu hỏi đã giải đáp'">0</span>
+        </div>
+
+        <form sec:authorize="hasRole('CUSTOMER')" th:action="@{/products/{slug}/questions(slug=${view.product.slug})}" method="post" class="d-flex flex-column flex-sm-row gap-2 mb-4">
+            <input type="text" name="question" class="form-control form-control-sm" required minlength="5" maxlength="600"
+                   placeholder="Hỏi NẾP về chất liệu, độ co giãn, phom dáng, cách giặt...">
+            <button type="submit" class="btn btn-wine btn-sm text-nowrap px-4">Gửi câu hỏi</button>
+        </form>
+        <div sec:authorize="!hasRole('CUSTOMER')" class="small text-muted mb-3">
+            <a th:href="@{/auth/login}" class="text-wine fw-semibold">Đăng nhập</a> để đặt câu hỏi trực tiếp cho đội ngũ tư vấn NẾP.
+        </div>
+
+        <div class="small text-muted" th:if="${productQuestions.isEmpty()}">
+            Chưa có câu hỏi nào được giải đáp cho sản phẩm này.
+        </div>
+        <div class="d-flex flex-column gap-3" th:unless="${productQuestions.isEmpty()}">
+            <div class="border-bottom pb-3" th:each="qa : ${productQuestions}">
+                <div class="small fw-semibold">
+                    <i class="bi bi-question-circle text-wine me-1"></i>
+                    <span th:text="${qa.question}">Câu hỏi</span>
+                </div>
+                <div class="small text-muted ms-4 mb-2">
+                    Bởi <span th:text="${qa.publicAskerName}">Khách</span> · <span th:text="${#temporals.format(qa.createdAt, 'dd/MM/yyyy')}"></span>
+                </div>
+                <div class="small ms-4 p-2 px-3 rounded bg-ivory border-start border-3" style="border-color:var(--fc-wine) !important" th:if="${qa.answer != null}">
+                    <strong class="text-wine">NẾP trả lời:</strong> <span th:text="${qa.answer}"></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Reviews Section -->
+    <section id="reviews" class="mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+            <h2 class="section-heading">Khách đã mua nói gì</h2>
+            <div th:if="${ratingSummary.count > 0}">
+                <i class="bi bi-star-fill star-filled"></i>
+                <strong th:text="${ratingSummary.average}">5.0</strong>
+                <span class="text-muted" th:text="'từ ' + ${ratingSummary.count} + ' đánh giá'">0 đánh giá</span>
+            </div>
+        </div>
+
+        <div class="alert alert-success small" th:if="${reviewSaved}" th:text="${reviewSaved}"></div>
+        <div class="alert alert-danger small" th:if="${reviewError}" th:text="${reviewError}"></div>
+
+        <!-- Review Form (chỉ hiển thị cho khách hàng có đơn COMPLETED chứa sản phẩm này) -->
+        <div class="bg-ivory border rounded p-3 p-md-4 mb-4" th:if="${!eligibleOrders.isEmpty()}">
+            <h3 class="h6 fw-semibold mb-3">Viết đánh giá của bạn</h3>
+            <form th:action="@{/products/{slug}/reviews(slug=${view.product.slug})}" method="post"
+                  enctype="multipart/form-data" th:object="${reviewForm}">
+                <div class="row g-3">
+                    <div class="col-md-5">
+                        <label class="form-label small fw-medium">Đơn hàng đã hoàn tất</label>
+                        <select class="form-select form-select-sm" th:field="*{orderId}" required>
+                            <option th:each="o : ${eligibleOrders}" th:value="${o.id}"
+                                    th:text="${o.code + ' (' + #temporals.format(o.createdAt, 'dd/MM/yyyy') + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Số sao</label>
+                        <select class="form-select form-select-sm" th:field="*{rating}">
+                            <option value="5">5 sao, rất ưng</option>
+                            <option value="4">4 sao, ưng</option>
+                            <option value="3">3 sao, tạm được</option>
+                            <option value="2">2 sao, chưa ưng</option>
+                            <option value="1">1 sao, thất vọng</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">Ảnh thực tế (tùy chọn)</label>
+                        <input type="file" name="image" accept="image/*" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <textarea class="form-control" rows="3" th:field="*{comment}"
+                                  placeholder="Vải thế nào, mặc có vừa size không?" aria-label="Nội dung đánh giá"></textarea>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-dark btn-sm">Gửi đánh giá</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div class="text-muted small py-3 text-center" th:if="${reviews.isEmpty()}">
+            Chưa có ai đánh giá. Mua rồi thì bạn viết giúp vài dòng cho người sau nhé.
+        </div>
+
+        <div class="d-flex flex-column gap-3" th:if="${!reviews.isEmpty()}">
+            <div class="border-bottom pb-3" th:each="r : ${reviews.content}">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <div>
+                        <strong th:text="${r.user.fullName}">Khách</strong>
+                        <span class="fc-badge fc-badge-success ms-2"><i class="bi bi-patch-check"></i> Đã mua hàng</span>
+                    </div>
+                    <span class="small text-muted" th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                </div>
+                <div class="mb-2">
+                    <i th:each="s : ${#numbers.sequence(1, 5)}" class="bi bi-star-fill small"
+                       th:classappend="${s <= r.rating} ? 'star-filled' : 'star-empty'"></i>
+                </div>
+                <p class="small mb-2" th:if="${r.comment != null}" th:text="${r.comment}"></p>
+                <img th:if="${r.imageUrl != null}" th:src="${r.imageUrl}" alt="Ảnh đánh giá"
+                     class="rounded border mb-2" style="width:96px;height:96px;object-fit:cover">
+                <div th:if="${r.adminReply != null}" class="bg-ivory p-3 small mt-2">
+                    <div class="fw-semibold mb-1">NẾP trả lời</div>
+                    <div class="text-secondary" th:text="${r.adminReply}"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Complete The Outfit (Phối đồ cùng sản phẩm này) -->
+    <section class="mb-5 pt-4 border-top" th:if="${mixMatch != null and !mixMatch.isEmpty()}">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+            <div>
+                <span class="nep-eyebrow">Hoàn thiện bộ trang phục</span>
+                <h2 class="section-heading mb-1">Hoàn thiện bộ trang phục</h2>
+                <p class="small text-muted mb-0">Những thiết kế được gợi ý để phối cùng sản phẩm bạn đang xem.</p>
+            </div>
+            <a class="nep-link-more" th:href="@{/lookbook}">Xem thêm tại Phối đồ</a>
+        </div>
+        <div class="product-grid">
+            <th:block th:each="p : ${mixMatch}">
+                <article th:replace="~{shop/fragments :: card(${p}, ${stats})}"></article>
+            </th:block>
+        </div>
+    </section>
+
+    <!-- Related Products -->
+    <section class="mb-5" th:if="${!related.isEmpty()}">
+        <h2 class="section-heading mb-4">Cùng loại này</h2>
+        <div class="product-grid">
+            <th:block th:each="p : ${related}">
+                <article th:replace="~{shop/fragments :: card(${p}, ${stats})}"></article>
+            </th:block>
+        </div>
+    </section>
+
+    <!-- Recently Viewed (localStorage) -->
+    <section class="mb-4 d-none" id="recentlyViewedSection">
+        <h2 class="section-heading mb-4">Bạn vừa xem</h2>
+        <div class="product-grid" id="recentlyViewedGrid"></div>
+    </section>
+</main>
+
+<!-- Lightbox Zoom Modal -->
+<div class="modal fade" id="zoomModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-transparent border-0">
+            <div class="modal-body p-0 text-center">
+                <img id="zoomModalImg" alt="" class="img-fluid rounded shadow-lg" style="max-height:86vh">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Size Guide Modal (Theo loại sản phẩm TOP / BOTTOM / DRESS / OUTERWEAR) -->
+<div class="modal fade" id="sizeGuideModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <h2 class="h5 modal-title font-display">Bảng size <span th:text="${view.product.sizeGuideType.label}"></span></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Gợi ý Size thông minh theo Chiều cao & Cân nặng (Smart Size Calculator) -->
+                <div class="p-3 rounded mb-4" style="background:#F6F5F2;border:1px solid #E7E4DC">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong class="small"><i class="bi bi-rulers me-1"></i>Gợi ý size tự động theo số đo của bạn</strong>
+                        <span id="smartSizeResult" class="badge bg-dark px-3 py-2" style="font-size:.82rem">Gợi ý: Size M</span>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-4">
+                            <label class="form-label small mb-1" for="calcHeight">Chiều cao (cm)</label>
+                            <input id="calcHeight" type="number" min="140" max="200" value="170" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small mb-1" for="calcWeight">Cân nặng (kg)</label>
+                            <input id="calcWeight" type="number" min="38" max="110" value="64" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small mb-1" for="calcFit">Sở thích mặc</label>
+                            <select id="calcFit" class="form-select form-select-sm">
+                                <option value="-1">Ôm gọn</option>
+                                <option value="0" selected>Vừa vặn</option>
+                                <option value="1">Rộng thoải mái</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-2 d-flex justify-content-end">
+                        <button type="button" id="applySmartSizeBtn" class="btn btn-dark btn-sm" data-bs-dismiss="modal">
+                            <i class="bi bi-check2 me-1"></i>Chọn ngay size gợi ý
+                        </button>
+                    </div>
+                </div>
+
+                <div th:if="${view.product.sizeGuideType.name() == 'BOTTOM'}" class="table-responsive">
+                    <table class="table table-bordered small text-center mb-0">
+                        <thead><tr><th>Size</th><th>Vòng eo (cm)</th><th>Vòng mông (cm)</th><th>Chiều dài quần (cm)</th><th>Cân nặng gợi ý (kg)</th></tr></thead>
+                        <tbody>
+                        <tr><td><strong>29</strong></td><td>73 – 76</td><td>90 – 93</td><td>98</td><td>55 – 62</td></tr>
+                        <tr><td><strong>30</strong></td><td>77 – 80</td><td>94 – 97</td><td>99</td><td>63 – 68</td></tr>
+                        <tr><td><strong>31</strong></td><td>81 – 84</td><td>98 – 101</td><td>100</td><td>69 – 75</td></tr>
+                        <tr><td><strong>32</strong></td><td>85 – 88</td><td>102 – 105</td><td>101</td><td>76 – 82</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${view.product.sizeGuideType.name() == 'DRESS'}" class="table-responsive">
+                    <table class="table table-bordered small text-center mb-0">
+                        <thead><tr><th>Size</th><th>Vòng ngực (cm)</th><th>Vòng eo (cm)</th><th>Vòng mông (cm)</th><th>Chiều cao gợi ý (cm)</th></tr></thead>
+                        <tbody>
+                        <tr><td><strong>S</strong></td><td>80 – 84</td><td>62 – 66</td><td>86 – 90</td><td>152 – 160</td></tr>
+                        <tr><td><strong>M</strong></td><td>85 – 89</td><td>67 – 71</td><td>91 – 95</td><td>158 – 165</td></tr>
+                        <tr><td><strong>L</strong></td><td>90 – 94</td><td>72 – 76</td><td>96 – 100</td><td>163 – 170</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div th:if="${view.product.sizeGuideType.name() == 'TOP' or view.product.sizeGuideType.name() == 'OUTERWEAR'}" class="table-responsive">
+                    <table class="table table-bordered small text-center mb-0">
+                        <thead><tr><th>Size</th><th>Chiều cao (cm)</th><th>Cân nặng (kg)</th><th>Rộng vai (cm)</th><th>Vòng ngực (cm)</th></tr></thead>
+                        <tbody>
+                        <tr><td><strong>S</strong></td><td>158 – 166</td><td>50 – 58</td><td>43</td><td>96</td></tr>
+                        <tr><td><strong>M</strong></td><td>165 – 172</td><td>58 – 66</td><td>45</td><td>102</td></tr>
+                        <tr><td><strong>L</strong></td><td>170 – 178</td><td>66 – 75</td><td>47</td><td>108</td></tr>
+                        <tr><td><strong>XL</strong></td><td>175 – 184</td><td>75 – 85</td><td>49</td><td>114</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="small text-muted mt-3 mb-0">
+                    Số đo có thể lệch 1 đến 2 cm. Bạn ở giữa hai size thì lấy size lớn hơn cho thoải mái.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+<script th:src="@{/js/product-color-gallery.js}"></script>
+
+<script th:inline="javascript">
+    const VARIANTS = /*[[${view.variants}]]*/ [];
+    const COLOR_MEDIA = /*[[${colorMedia}]]*/ null;
+    const INITIAL_COLOR = /*[[${initialColor}]]*/ null;
+    const PRODUCT_META = {
+        slug: /*[[${view.product.slug}]]*/ '',
+        name: /*[[${view.product.name}]]*/ '',
+        price: /*[[${view.product.price}]]*/ 0,
+        image: /*[[${view.product.imageUrl ?: '/images/no-image.svg'}]]*/ '/images/no-image.svg',
+        sizeGuideType: /*[[${view.product.sizeGuideType.name()}]]*/ 'TOP'
+    };
+
+    // Smart Size Recommender (Chiều cao + Cân nặng + Form mặc)
+    (function () {
+        const hIn = document.getElementById('calcHeight');
+        const wIn = document.getElementById('calcWeight');
+        const fitIn = document.getElementById('calcFit');
+        const resEl = document.getElementById('smartSizeResult');
+        const applyBtn = document.getElementById('applySmartSizeBtn');
+        if (!hIn || !wIn || !fitIn || !resEl) return;
+
+        let recommended = 'M';
+        function compute() {
+            const h = Number(hIn.value) || 170;
+            const w = Number(wIn.value) || 64;
+            const fit = Number(fitIn.value) || 0;
+            const isBottom = PRODUCT_META.sizeGuideType === 'BOTTOM';
+            const sizes = isBottom ? ['29', '30', '31', '32'] : ['S', 'M', 'L', 'XL'];
+            let idx = 1;
+            if (w < 57 && h < 166) idx = 0;
+            else if (w < 67 && h < 174) idx = 1;
+            else if (w < 76 && h < 180) idx = 2;
+            else idx = 3;
+            idx = Math.max(0, Math.min(sizes.length - 1, idx + fit));
+            recommended = sizes[idx];
+            resEl.textContent = 'Gợi ý: Size ' + recommended;
+        }
+        [hIn, wIn, fitIn].forEach(el => el.addEventListener('input', compute));
+        compute();
+
+        if (applyBtn) {
+            applyBtn.addEventListener('click', () => {
+                const inputs = [...document.querySelectorAll('input[name="optSize"]')];
+                const match = inputs.find(i => (i.value || '').toUpperCase() === recommended.toUpperCase());
+                if (match && !match.disabled) {
+                    match.checked = true;
+                    match.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            });
+        }
+    })();
+
+    document.getElementById('galleryZoomTrigger')?.addEventListener('click', () => {
+        document.getElementById('zoomModalImg').src = document.getElementById('mainProductImg').src;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('zoomModal')).show();
+    });
+
+    window.productGalleryController = window.FCProductColorGallery.init({
+        colorMedia: COLOR_MEDIA,
+        variants: VARIANTS,
+        initialColor: INITIAL_COLOR
+    });
+
+    // Track & Render Recently Viewed in localStorage
+    (() => {
+        try {
+            const KEY = 'fc_recent_products';
+            const list = JSON.parse(localStorage.getItem(KEY) || '[]').filter(x => x.slug !== PRODUCT_META.slug);
+            const others = list.slice(0, 4);
+            if (others.length > 0) {
+                const sec = document.getElementById('recentlyViewedSection');
+                const grid = document.getElementById('recentlyViewedGrid');
+                grid.innerHTML = others.map(p => `
+                    <article class="p-card">
+                        <a class="p-card-media" href="/products/${encodeURIComponent(p.slug)}">
+                            <img class="img-main" src="${fcEscape(p.image)}" alt="" loading="lazy">
+                        </a>
+                        <div class="p-card-body">
+                            <a class="p-name" href="/products/${encodeURIComponent(p.slug)}">${fcEscape(p.name)}</a>
+                            <div class="p-price">${Number(p.price).toLocaleString('vi-VN')} ₫</div>
+                        </div>
+                    </article>`).join('');
+                sec.classList.remove('d-none');
+            }
+            list.unshift(PRODUCT_META);
+            localStorage.setItem(KEY, JSON.stringify(list.slice(0, 8)));
+        } catch (_) {}
+    })();
+</script>
+</body>
+</html>

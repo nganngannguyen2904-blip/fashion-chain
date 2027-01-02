@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Quản lý danh mục')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('categories')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý danh mục sản phẩm', 'Danh mục')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="section-card p-4">
+                        <h2 class="section-title mb-3">Thêm danh mục mới</h2>
+                        <form th:action="@{/admin/categories}" th:object="${form}" method="post" novalidate>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Tên danh mục</label>
+                                <input class="form-control" th:field="*{name}" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                                <div class="invalid-feedback" th:errors="*{name}"></div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Mô tả (tùy chọn)</label>
+                                <textarea class="form-control" rows="3" th:field="*{description}"></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-dark btn-sm w-100">Thêm danh mục</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="section-card overflow-hidden">
+                        <table class="table align-middle mb-0">
+                            <thead><tr><th>Tên danh mục</th><th>Slug</th><th>Mô tả</th><th class="text-end">Thao tác</th></tr></thead>
+                            <tbody>
+                            <tr th:each="c : ${categories}">
+                                <td class="fw-semibold" th:text="${c.name}"></td>
+                                <td class="font-monospace small text-muted" th:text="${c.slug}"></td>
+                                <td class="small text-secondary" th:text="${c.description ?: '—'}"></td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-outline-dark" th:href="@{/admin/categories/{id}/edit(id=${c.id})}">Sửa</a>
+                                    <form class="d-inline" th:action="@{/admin/categories/{id}/delete(id=${c.id})}" method="post"
+                                          onsubmit="return confirm('Xóa danh mục này?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

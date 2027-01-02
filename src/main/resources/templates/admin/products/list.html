@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Quản lý sản phẩm')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('products')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý sản phẩm toàn chuỗi', 'Sản phẩm')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <div class="section-card p-3 mb-4 d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <form th:action="@{/admin/products}" method="get" class="d-flex flex-wrap gap-2 flex-grow-1">
+                    <input name="q" class="form-control form-control-sm" style="max-width:240px" th:value="${q}" placeholder="Tìm tên sản phẩm...">
+                    <select name="categoryId" class="form-select form-select-sm" style="max-width:180px">
+                        <option value="">Tất cả danh mục</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}" th:selected="${categoryId == c.id}"></option>
+                    </select>
+                    <select name="active" class="form-select form-select-sm" style="max-width:150px">
+                        <option value="">Mọi trạng thái</option>
+                        <option value="true" th:selected="${active == true}">Đang bán</option>
+                        <option value="false" th:selected="${active == false}">Đang ẩn</option>
+                    </select>
+                    <button type="submit" class="btn btn-dark btn-sm">Lọc</button>
+                </form>
+                <a class="btn btn-dark btn-sm" th:href="@{/admin/products/new}"><i class="bi bi-plus-lg me-1"></i>Thêm sản phẩm</a>
+            </div>
+
+            <div class="section-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th class="text-end">Giá bán</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${products.content}">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <img th:src="${p.imageUrl ?: '/images/no-image.svg'}" alt=""
+                                         style="width:44px;height:55px;object-fit:cover;border-radius:4px">
+                                    <div>
+                                        <div class="fw-semibold" th:text="${p.name}"></div>
+                                        <div class="small text-muted font-monospace" th:text="${p.slug}"></div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="small" th:text="${p.category.name}"></td>
+                            <td class="text-end">
+                                <div class="fw-semibold"><span th:replace="~{layout/base :: vnd(${p.price})}"></span></div>
+                                <div class="small text-muted text-decoration-line-through" th:if="${p.onSale}">
+                                    <span th:replace="~{layout/base :: vnd(${p.originalPrice})}"></span>
+                                </div>
+                            </td>
+                            <td>
+                                <span th:if="${p.active}" class="fc-badge fc-badge-success">Đang bán</span>
+                                <span th:unless="${p.active}" class="fc-badge fc-badge-muted">Đã ẩn</span>
+                                <span th:if="${p.featured}" class="fc-badge fc-badge-primary ms-1">Nổi bật</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-dark" th:href="@{/admin/products/{id}/edit(id=${p.id})}">Sửa &amp; Ảnh màu</a>
+                                <form class="d-inline" th:action="@{/admin/products/{id}/active(id=${p.id})}" method="post">
+                                    <input type="hidden" name="active" th:value="${!p.active}">
+                                    <button type="submit" class="btn btn-sm"
+                                            th:classappend="${p.active} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                            th:text="${p.active} ? 'Ẩn' : 'Mở bán'"></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${products.isEmpty()}"><td colspan="5" class="text-center text-muted py-4">Không tìm thấy sản phẩm.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div th:replace="~{layout/base :: pagination(${products})}"></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

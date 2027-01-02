@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Sản phẩm yêu thích')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-end mb-4 pb-3 border-bottom">
+        <div>
+            <h1 class="section-heading">Sản phẩm yêu thích</h1>
+        </div>
+        <span class="small text-muted" th:text="${items.size()} + ' sản phẩm'">0 sản phẩm</span>
+    </div>
+
+    <div th:replace="~{layout/base :: alerts}"></div>
+
+    <div class="fc-empty" th:if="${items.isEmpty()}">
+        <i class="bi bi-heart d-block mb-3"></i>
+        <h2 class="h5 fw-semibold">Bạn chưa lưu món nào</h2>
+        <p class="small text-muted mb-3">Bấm hình trái tim trên sản phẩm để lưu lại, lúc nào muốn mua thì vào đây.</p>
+        <a class="btn btn-dark btn-sm" th:href="@{/products}">Xem sản phẩm</a>
+    </div>
+
+    <div class="row g-3" th:if="${!items.isEmpty()}">
+        <div class="col-sm-6 col-lg-3" th:each="w : ${items}">
+            <div class="p-card h-100">
+                <a class="p-card-media" th:href="@{/products/{slug}(slug=${w.product.slug})}"
+                   th:attr="data-product-link=@{/products/{slug}(slug=${w.product.slug})}">
+                    <img class="img-main" th:src="${w.product.imageUrl ?: '/images/no-image.svg'}" th:alt="${w.product.name}">
+                </a>
+                <div class="p-card-body">
+                    <div class="p-cat" th:text="${w.product.category.name}">Danh mục</div>
+                    <a class="p-name" th:href="@{/products/{slug}(slug=${w.product.slug})}"
+                       th:attr="data-product-link=@{/products/{slug}(slug=${w.product.slug})}"
+                       th:text="${w.product.name}">Tên</a>
+                    <div class="p-price" th:insert="~{layout/base :: vnd(${w.product.price})}"></div>
+                    <div class="d-flex flex-wrap gap-1 mt-1" th:if="${!stats.swatches(w.product.id).isEmpty()}">
+                        <button type="button" class="p-dot"
+                                th:each="sw : ${stats.swatches(w.product.id)}"
+                                th:attr="data-card-swatch=${sw.colorId},data-swatch-img=${sw.imageUrl},data-swatch-code=${sw.code},data-swatch-name=${sw.name}"
+                                th:title="${sw.name}" th:aria-label="'Xem màu ' + ${sw.name}">
+                            <span class="color-swatch-dot" th:style="'background:' + ${sw.hexCode ?: '#C9C7C5'}"></span>
+                        </button>
+                    </div>
+                    <div class="d-flex gap-2 mt-auto pt-2">
+                        <form th:action="@{/wishlist/{id}/move-to-cart(id=${w.product.id})}" method="post" class="flex-grow-1">
+                            <button type="submit" class="btn btn-dark btn-sm w-100">Chuyển vào giỏ</button>
+                        </form>
+                        <form th:action="@{/wishlist/{id}/remove(id=${w.product.id})}" method="post">
+                            <button type="submit" class="btn btn-outline-secondary btn-sm" aria-label="Xóa">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

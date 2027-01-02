@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Quản lý Hỏi đáp Sản phẩm (Q&amp;A)')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('qa')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Hỏi đáp Sản phẩm (Product Q&amp;A)', 'Product Q&amp;A')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <div class="d-flex flex-wrap gap-2 mb-4">
+                <a th:href="@{/admin/qa}" class="btn btn-sm" th:classappend="${selectedStatus == null} ? 'btn-wine' : 'btn-outline-secondary'">Tất cả</a>
+                <a th:each="s : ${statuses}" th:href="@{/admin/qa(status=${s})}" class="btn btn-sm"
+                   th:classappend="${selectedStatus == s} ? 'btn-wine' : 'btn-outline-secondary'" th:text="${s.label}">Trạng thái</a>
+            </div>
+
+            <div class="section-card p-4">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>Câu hỏi &amp; Khách hàng</th>
+                            <th>Trạng thái</th>
+                            <th style="min-width:320px">Trả lời &amp; Kiểm duyệt</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="q : ${questions}">
+                            <td class="small">
+                                <a th:href="@{/products/{s}(s=${q.product.slug})}" target="_blank" class="fw-semibold text-dark text-decoration-none"
+                                   th:text="${q.product.name}">SP</a>
+                            </td>
+                            <td class="small">
+                                <div class="fw-medium" th:text="${q.question}">Câu hỏi</div>
+                                <div class="text-muted mt-1">
+                                    Bởi <span th:text="${q.publicAskerName}">Khách</span> · <span th:text="${#temporals.format(q.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                </div>
+                            </td>
+                            <td><span class="fc-badge" th:classappend="${q.status.badge}" th:text="${q.status.label}"></span></td>
+                            <td>
+                                <form th:action="@{/admin/qa/{id}/answer(id=${q.id})}" method="post" class="d-flex flex-column gap-2 mb-2">
+                                    <textarea name="answer" rows="2" class="form-control form-control-sm" required
+                                              th:text="${q.answer}" placeholder="Nhập câu trả lời từ NẾP..."></textarea>
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-wine btn-sm">Gửi câu trả lời</button>
+                                    </div>
+                                </form>
+                                <div class="d-flex gap-1">
+                                    <form th:action="@{/admin/qa/{id}/moderate(id=${q.id})}" method="post">
+                                        <input type="hidden" name="status" value="HIDDEN">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">Ẩn</button>
+                                    </form>
+                                    <form th:action="@{/admin/qa/{id}/moderate(id=${q.id})}" method="post">
+                                        <input type="hidden" name="status" value="REJECTED">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">Từ chối</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${questions.isEmpty()}">
+                            <td colspan="4" class="text-center text-muted py-4">Chưa có câu hỏi nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>
