@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${activeCategory != null ? activeCategory.name : (filter.gender != null ? 'Thời trang ' + filter.gender.label : (filter.style != null ? filter.style.label : 'Tất cả sản phẩm'))})}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <!-- Editorial Category Header Banner -->
+    <section class="nep-page-banner">
+        <div class="container">
+            <nav aria-label="breadcrumb" class="small mb-2">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/products}" class="text-decoration-none">Sản phẩm</a></li>
+                    <li class="breadcrumb-item active" th:if="${activeCategory != null}" th:text="${activeCategory.name}">Danh mục</li>
+                    <li class="breadcrumb-item active" th:if="${activeCategory == null and filter.gender != null}" th:text="${'Thời trang ' + filter.gender.label}">Nam</li>
+                    <li class="breadcrumb-item active" th:if="${activeCategory == null and filter.gender == null and filter.style != null}" th:text="${filter.style.label}">Phong cách</li>
+                </ol>
+            </nav>
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <span class="nep-eyebrow">NẾP Collection · 2026</span>
+                    <h1 class="font-display display-6 text-white mb-1" th:text="${activeCategory != null ? activeCategory.name : (filter.gender != null ? 'Thời trang ' + filter.gender.label : (filter.style != null ? filter.style.label : (filter.onSale == true ? 'Ưu đãi đặc biệt' : 'Tất cả sản phẩm')))}">
+                        Tất cả sản phẩm
+                    </h1>
+                    <p class="text-muted small mb-0 mt-1" th:if="${activeCategory != null and activeCategory.description != null}"
+                       th:text="${activeCategory.description}"></p>
+                    <p class="text-muted small mb-0 mt-1" th:if="${activeCategory == null and filter.gender != null}" th:text="${filter.gender.description}"></p>
+                    <p class="text-muted small mb-0 mt-1" th:if="${activeCategory == null and filter.gender == null and filter.style != null}" th:text="${filter.style.description}"></p>
+                    <p class="text-muted small mb-0 mt-1" th:if="${q != null and !q.isBlank()}">
+                        Kết quả cho <strong class="text-white" th:text="${q}"></strong>
+                    </p>
+                </div>
+                <div class="small text-muted">
+                    <strong class="text-white" th:text="${products.totalElements}">0</strong> sản phẩm
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container py-4 py-lg-5">
+
+    <div id="shopCatalogLayout" class="fc-catalog-layout">
+        <!-- Sidebar Filter -->
+        <aside class="fc-filter-pane offcanvas-lg offcanvas-start" tabindex="-1" id="filterDrawer" aria-label="Bộ lọc sản phẩm">
+            <form id="shopFilterForm" th:action="@{/products}" method="get" class="p-3 p-lg-0 pe-lg-2 sticky-lg-top" style="top:6.5rem;z-index:1">
+                <input type="hidden" name="sort" th:value="${filter.sortKey()}">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <span class="section-title">Bộ lọc</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <a th:href="@{/products}" class="small" th:if="${filter.hasActiveFilters()}">Bỏ hết</a>
+                        <button type="button" id="sidebarCollapseBtn" class="btn btn-sm btn-outline-secondary py-0 px-2 d-none d-lg-inline-flex align-items-center"
+                                title="Thu gọn bộ lọc" aria-label="Thu gọn bộ lọc">
+                            <i class="bi bi-chevron-bar-left"></i>
+                        </button>
+                        <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#filterDrawer" aria-label="Đóng bộ lọc"></button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="filterQ">Từ khóa</label>
+                    <input id="filterQ" type="search" name="q" class="form-control form-control-sm"
+                           th:value="${filter.q()}" placeholder="Tên sản phẩm...">
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="filterGender">Giới tính</label>
+                    <select id="filterGender" name="gender" class="form-select form-select-sm">
+                        <option value="">Tất cả (Nam &amp; Nữ)</option>
+                        <option th:each="g : ${navGenders}" th:value="${g}" th:text="${g.label}"
+                                th:selected="${filter.gender() == g}"></option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="filterStyle">Phong cách</label>
+                    <select id="filterStyle" name="style" class="form-select form-select-sm">
+                        <option value="">Mọi phong cách</option>
+                        <option th:each="s : ${navStyles}" th:value="${s}" th:text="${s.label}"
+                                th:selected="${filter.style() == s}"></option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="filterCat">Loại đồ</label>
+                    <select id="filterCat" name="category" class="form-select form-select-sm">
+                        <option value="">Tất cả loại đồ</option>
+                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                                th:selected="${filter.category() == c.id}"></option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="filterBranch">Còn hàng tại chi nhánh</label>
+                    <select id="filterBranch" name="branch" class="form-select form-select-sm">
+                        <option value="">Tất cả chi nhánh</option>
+                        <option th:each="b : ${navBranches}" th:value="${b.id}" th:text="${b.name}"
+                                th:selected="${filter.branch() == b.id}"></option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <div class="form-label small fw-semibold">Khoảng giá (₫)</div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <input type="number" name="minPrice" min="0" step="10000" class="form-control form-control-sm"
+                                   th:value="${filter.minPrice()}" placeholder="Từ" aria-label="Giá từ">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" name="maxPrice" min="0" step="10000" class="form-control form-control-sm"
+                                   th:value="${filter.maxPrice()}" placeholder="Đến" aria-label="Giá đến">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="filterSize">Kích cỡ</label>
+                    <select id="filterSize" name="size" class="form-select form-select-sm">
+                        <option value="">Tất cả size</option>
+                        <option th:each="s : ${sizes}" th:value="${s}" th:text="${s}"
+                                th:selected="${filter.size() == s}"></option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold" for="filterColor">Màu sắc</label>
+                    <select id="filterColor" name="color" class="form-select form-select-sm">
+                        <option value="">Tất cả màu</option>
+                        <option th:each="col : ${colors}" th:value="${col}" th:text="${col}"
+                                th:selected="${filter.color() == col}"></option>
+                    </select>
+                </div>
+
+                <div class="form-check mb-2">
+                    <input class="form-check-input" type="checkbox" id="filterOnSale" name="onSale" value="true"
+                           th:checked="${filter.onSale() == true}">
+                    <label class="form-check-label small" for="filterOnSale">Đang giảm giá</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="filterInStock" name="inStockOnly" value="true"
+                           th:checked="${filter.inStockOnly() == true}">
+                    <label class="form-check-label small" for="filterInStock">Còn hàng</label>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-wine">Áp dụng bộ lọc</button>
+                </div>
+            </form>
+        </aside>
+
+        <!-- Product Grid -->
+        <div id="shopGridPane" class="fc-grid-pane">
+            <!-- Sort bar -->
+            <div class="mb-4">
+                <button type="button" class="btn btn-outline-dark w-100 mb-2 d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#filterDrawer">
+                    <i class="bi bi-sliders2 me-1"></i><span th:text="${filter.hasActiveFilters()} ? 'Sửa bộ lọc' : 'Lọc theo giá, màu, size'">Lọc</span>
+                </button>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Bộ lọc và giới tính">
+                        <button type="button" id="desktopFilterToggle"
+                                class="btn btn-sm btn-outline-dark d-none d-lg-inline-flex align-items-center gap-1"
+                                aria-expanded="true" aria-controls="filterDrawer">
+                            <i class="bi bi-layout-sidebar"></i>
+                            <span id="desktopFilterToggleLabel">Ẩn bộ lọc</span>
+                        </button>
+                        <a th:href="@{/products}" class="btn btn-sm"
+                           th:classappend="${filter.gender() == null} ? 'btn-dark' : 'btn-outline-secondary'">Tất cả</a>
+                        <a th:each="g : ${navGenders}" th:href="@{/products(gender=${g})}"
+                           class="btn btn-sm"
+                           th:classappend="${filter.gender() == g} ? 'btn-dark' : 'btn-outline-secondary'"
+                           th:text="${g.label}">Nam</a>
+                    </div>
+                    <div class="sort-bar d-flex flex-wrap gap-2" role="group" aria-label="Sắp xếp">
+                        <a th:each="e : ${sortUrls}" th:href="${e.value}"
+                           class="btn btn-sm"
+                           th:classappend="${filter.sortKey() == e.key} ? 'btn-dark' : 'btn-outline-secondary'"
+                           th:text="${filter.sortLabel(e.key)}">Mới nhất</a>
+                    </div>
+                </div>
+
+                <!-- Thẻ bộ lọc đang áp dụng (Active Filter Chips kiểu ICONDENIM) -->
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-3" th:if="${filterChips != null and !filterChips.isEmpty()}">
+                    <span class="small text-muted">Đang lọc:</span>
+                    <a th:each="chip : ${filterChips}" th:href="${chip.removeUrl}"
+                       class="fc-filter-chip" th:title="'Bỏ lọc ' + ${chip.label}">
+                        <span th:text="${chip.label}">Giới tính: Nữ</span>
+                        <i class="bi bi-x"></i>
+                    </a>
+                    <a th:href="@{/products}" class="small text-danger text-decoration-none ms-1 fw-medium">Xóa tất cả</a>
+                </div>
+            </div>
+
+            <div class="fc-empty" th:if="${products.isEmpty()}">
+                <i class="bi bi-search d-block mb-3"></i>
+                <h2 class="h5 fw-semibold">Không tìm thấy sản phẩm nào</h2>
+                <p class="small text-muted mb-3">Bạn thử nới khoảng giá, bỏ bớt màu hoặc size, hay chọn lại tất cả chi nhánh.</p>
+                <a class="btn btn-dark btn-sm" th:href="@{/products}">Xem tất cả sản phẩm</a>
+            </div>
+
+            <div class="product-grid cols-3" th:if="${!products.isEmpty()}">
+                <th:block th:each="p : ${products.content}">
+                    <article th:replace="~{shop/fragments :: card(${p}, ${stats})}"></article>
+                </th:block>
+            </div>
+
+            <div th:replace="~{layout/base :: pagination(${products})}"></div>
+        </div>
+    </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+<script>
+    (function () {
+        const STORAGE_KEY = 'fc_filter_collapsed';
+        const layout = document.getElementById('shopCatalogLayout');
+        const toggleBtn = document.getElementById('desktopFilterToggle');
+        const toggleLabel = document.getElementById('desktopFilterToggleLabel');
+        const collapseBtn = document.getElementById('sidebarCollapseBtn');
+        const filterForm = document.getElementById('shopFilterForm');
+        if (!layout) return;
+
+        function applyState(collapsed) {
+            layout.classList.toggle('is-filter-collapsed', collapsed);
+            if (toggleBtn) {
+                toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+            }
+            if (toggleLabel) {
+                toggleLabel.textContent = collapsed ? 'Mở bộ lọc' : 'Ẩn bộ lọc';
+            }
+            try {
+                sessionStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
+            } catch (e) {}
+        }
+
+        // Khôi phục trạng thái thu gọn (tự động thu gọn ngay sau khi bấm "Lọc sản phẩm")
+        let initialCollapsed = false;
+        try {
+            initialCollapsed = sessionStorage.getItem(STORAGE_KEY) === '1';
+        } catch (e) {}
+        applyState(initialCollapsed);
+
+        if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+                applyState(!layout.classList.contains('is-filter-collapsed'));
+            });
+        }
+        if (collapseBtn) {
+            collapseBtn.addEventListener('click', () => applyState(true));
+        }
+        if (filterForm) {
+            filterForm.addEventListener('submit', () => {
+                try {
+                    sessionStorage.setItem(STORAGE_KEY, '1');
+                } catch (e) {}
+            });
+        }
+    })();
+</script>
+</body>
+</html>

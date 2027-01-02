@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${product != null ? 'Sửa ' + product.name : 'Thêm sản phẩm'})}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('products')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar(${product != null ? 'Chỉnh sửa sản phẩm & Ảnh theo màu' : 'Thêm sản phẩm mới'}, 'Sản phẩm')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <form th:action="${product != null ? '/admin/products/' + product.id : '/admin/products'}"
+                  th:object="${form}" method="post" enctype="multipart/form-data" novalidate class="mb-4">
+                <div class="row g-4 align-items-start">
+                    <!-- CỘT TRÁI: Thông tin & Biến thể màu / size chọn nhanh -->
+                    <div class="col-lg-7 d-flex flex-column gap-4">
+                        <div class="section-card p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                                <h2 class="section-title mb-0">1. Thông tin sản phẩm</h2>
+                                <span class="small text-muted">Nhập đầy đủ để hiển thị đẹp trên cửa hàng</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label class="form-label small fw-medium">Tên sản phẩm *</label>
+                                    <input id="prodNameInput" class="form-control" th:field="*{name}"
+                                           placeholder="VD: Áo khoác Denim Regular FW26"
+                                           th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{name}"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-medium">Danh mục *</label>
+                                    <select class="form-select" th:field="*{categoryId}" th:classappend="${#fields.hasErrors('categoryId')} ? 'is-invalid'">
+                                        <option value="">-- Chọn danh mục --</option>
+                                        <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                                    </select>
+                                    <div class="invalid-feedback" th:errors="*{categoryId}"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-medium">Giá bán (₫) *</label>
+                                    <input id="prodPriceInput" type="number" class="form-control" th:field="*{price}"
+                                           placeholder="499000"
+                                           th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'">
+                                    <div class="invalid-feedback" th:errors="*{price}"></div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-medium">Giá gốc (nếu giảm giá)</label>
+                                    <input type="number" class="form-control" th:field="*{originalPrice}" placeholder="Để trống nếu không giảm">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-medium">Bảng hướng dẫn size</label>
+                                    <select class="form-select" th:field="*{sizeGuideType}">
+                                        <option th:each="sg : ${sizeGuideTypes}" th:value="${sg}" th:text="${sg.label}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-medium" for="gender">Giới tính</label>
+                                    <select class="form-select" th:field="*{gender}">
+                                        <option th:each="g : ${productGenders}" th:value="${g}" th:text="${g.label}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-medium" for="style">Phong cách</label>
+                                    <select class="form-select" th:field="*{style}">
+                                        <option th:each="s : ${productStyles}" th:value="${s}" th:text="${s.label}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label small fw-medium">Chất liệu</label>
+                                    <input class="form-control" th:field="*{material}" placeholder="100% Cotton 240gsm">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-medium">Mô tả chi tiết</label>
+                                    <textarea class="form-control" rows="3" th:field="*{description}"
+                                              placeholder="Mô tả phom dáng, chất liệu vải, hướng dẫn bảo quản..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="section-card p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                                <h2 class="section-title mb-0">2. Màu sắc &amp; Kích cỡ</h2>
+                                <span class="small text-muted">Bấm nút chọn nhanh bên dưới hoặc tự gõ</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-medium"
+                                           th:text="${product != null ? 'Thêm màu mới (cách nhau dấu phẩy)' : 'Danh sách màu sắc *'}"></label>
+                                    <input id="colorsCsvInput" class="form-control" th:field="*{colors}" placeholder="VD: Đen, Trắng, Be">
+                                    <div class="d-flex flex-wrap gap-1 mt-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="colorsCsvInput" data-chip-value="Đen">+ Đen</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="colorsCsvInput" data-chip-value="Trắng">+ Trắng</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="colorsCsvInput" data-chip-value="Be">+ Be</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="colorsCsvInput" data-chip-value="Xám">+ Xám</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="colorsCsvInput" data-chip-value="Xanh navy">+ Xanh navy</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="colorsCsvInput" data-chip-value="Nâu">+ Nâu</button>
+                                    </div>
+                                    <div id="colorsLivePreview" class="d-flex flex-wrap gap-1 mt-2"></div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-medium"
+                                           th:text="${product != null ? 'Thêm size mới (cách nhau dấu phẩy)' : 'Kích cỡ *'}"></label>
+                                    <input id="sizesCsvInput" class="form-control" th:field="*{sizes}" placeholder="S, M, L, XL">
+                                    <div class="d-flex flex-wrap gap-1 mt-2">
+                                        <button type="button" class="btn btn-outline-dark btn-sm py-0 px-2 quick-chip-set"
+                                                data-chip-target="sizesCsvInput" data-chip-value="S, M, L, XL">Chọn S–XL</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="sizesCsvInput" data-chip-value="S">+ S</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="sizesCsvInput" data-chip-value="M">+ M</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="sizesCsvInput" data-chip-value="L">+ L</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="sizesCsvInput" data-chip-value="XL">+ XL</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
+                                                data-chip-target="sizesCsvInput" data-chip-value="XXL">+ XXL</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CỘT PHẢI: Tải ảnh Mặt Trước / Mặt Sau trực quan + Xem trước thẻ sản phẩm -->
+                    <div class="col-lg-5">
+                        <div class="section-card p-4 sticky-lg-top" style="top:5.5rem">
+                            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                                <h2 class="section-title mb-0">3. Ảnh Mặt Trước &amp; Mặt Sau</h2>
+                                <span class="badge rounded-pill bg-light text-dark border fw-normal">Rê chuột đổi mặt</span>
+                            </div>
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-6">
+                                    <label class="admin-dropzone" for="frontImageInput">
+                                        <input id="frontImageInput" type="file" name="image" accept="image/*" class="d-none" data-drop-preview="front">
+                                        <img id="frontDropImg"
+                                             th:src="${product != null and product.imageUrl != null ? product.imageUrl : ''}"
+                                             th:classappend="${product == null or product.imageUrl == null} ? 'd-none'"
+                                             alt="Mặt trước">
+                                        <div id="frontDropEmpty" class="admin-dropzone-empty"
+                                             th:classappend="${product != null and product.imageUrl != null} ? 'd-none'">
+                                            <i class="bi bi-cloud-arrow-up fs-4"></i>
+                                            <span class="fw-semibold">Ảnh Mặt Trước</span>
+                                            <small>Bấm để chọn ảnh</small>
+                                        </div>
+                                        <span class="admin-dropzone-tag">Mặt trước</span>
+                                    </label>
+                                </div>
+                                <div class="col-6">
+                                    <label class="admin-dropzone" for="backImageInput">
+                                        <input id="backImageInput" type="file" name="backImage" accept="image/*" class="d-none" data-drop-preview="back">
+                                        <img id="backDropImg" class="d-none" alt="Mặt sau">
+                                        <div id="backDropEmpty" class="admin-dropzone-empty">
+                                            <i class="bi bi-arrow-repeat fs-4"></i>
+                                            <span class="fw-semibold">Ảnh Mặt Sau</span>
+                                            <small>Hiện khi rê chuột</small>
+                                        </div>
+                                        <span class="admin-dropzone-tag">Mặt sau</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Thẻ xem trước trực tiếp (rê chuột để test đổi Mặt Trước -> Mặt Sau) -->
+                            <div class="admin-live-card-hint mb-3">
+                                <div class="small text-muted mb-2 d-flex justify-content-between">
+                                    <span>Xem trước hiển thị trên cửa hàng</span>
+                                    <span class="text-dark fw-medium"><i class="bi bi-mouse me-1"></i>Rê chuột vào ảnh để thử</span>
+                                </div>
+                                <div class="admin-live-preview-card p-card">
+                                    <div class="p-card-media" style="aspect-ratio:4/4.2">
+                                        <img id="liveCardFront" class="img-main"
+                                             th:src="${product != null and product.imageUrl != null ? product.imageUrl : '/images/no-image.svg'}"
+                                             alt="Xem trước mặt trước">
+                                        <img id="liveCardBack" class="img-hover d-none" alt="Xem trước mặt sau">
+                                    </div>
+                                    <div class="pt-2 d-flex justify-content-between align-items-center small">
+                                        <strong id="liveCardTitle" class="text-truncate pe-2"
+                                                th:text="${product != null ? product.name : 'Tên sản phẩm mới'}">Tên sản phẩm mới</strong>
+                                        <span id="liveCardPrice" class="text-nowrap fw-semibold"
+                                              th:text="${product != null ? #numbers.formatInteger(product.price, 1, 'POINT') + ' ₫' : '0 ₫'}">0 ₫</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-4 mb-3 pt-2 border-top">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="pActive" th:field="*{active}">
+                                    <label class="form-check-label small fw-medium" for="pActive">Đang mở bán</label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="pFeatured" th:field="*{featured}">
+                                    <label class="form-check-label small fw-medium" for="pFeatured">Sản phẩm nổi bật</label>
+                                </div>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-dark flex-grow-1 py-2 fw-medium">
+                                    <i class="bi bi-check2-circle me-1"></i>Lưu sản phẩm
+                                </button>
+                                <a class="btn btn-outline-secondary py-2" th:href="@{/admin/products}">Quay lại</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Biến thể & Ảnh chung dự phòng (khi đang chỉnh sửa sản phẩm) -->
+            <div class="row g-4 mb-4" th:if="${product != null}">
+                <div class="col-lg-6">
+                    <div class="section-card p-4 h-100">
+                        <h2 class="section-title mb-3">Biến thể hiện có (<span th:text="${product.variants.size()}">0</span>)</h2>
+                        <div class="d-flex flex-wrap gap-1">
+                            <span class="badge bg-light text-dark border fw-normal" th:each="v : ${product.variants}"
+                                  th:text="${v.color + ' / ' + v.size + ' (' + v.sku + ')'}"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div id="gallery" class="section-card p-4 h-100">
+                        <h2 class="section-title mb-2">Ảnh chung (Dự phòng)</h2>
+                        <p class="small text-muted mb-3">Hiển thị khi một màu chưa có bộ ảnh riêng.</p>
+                        <div class="alert alert-danger small py-2" th:if="${galleryError}" th:text="${galleryError}"></div>
+                        <form th:action="@{/admin/products/{id}/images(id=${product.id})}" method="post"
+                              enctype="multipart/form-data" class="mb-3 d-flex gap-2">
+                            <input type="file" name="galleryFiles" multiple accept="image/*" class="form-control form-control-sm" required>
+                            <button type="submit" class="btn btn-outline-dark btn-sm text-nowrap">Tải thêm</button>
+                        </form>
+
+                        <div class="row g-2" th:if="${images != null and !images.isEmpty()}">
+                            <div class="col-4 col-md-3" th:each="img : ${images}">
+                                <div class="border rounded p-1 text-center">
+                                    <img th:src="${img.imageUrl}" alt="" class="w-100 rounded mb-1" style="aspect-ratio:4/5;object-fit:contain;background:#f1f1ef">
+                                    <div class="d-flex justify-content-between gap-1">
+                                        <span th:if="${img.primaryImage}" class="badge bg-dark w-100">Ảnh chính</span>
+                                        <form th:unless="${img.primaryImage}" class="flex-grow-1"
+                                              th:action="@{/admin/products/{pid}/images/{iid}/primary(pid=${product.id},iid=${img.id})}" method="post">
+                                            <button type="submit" class="btn btn-outline-dark btn-sm w-100 py-0" style="font-size:.7rem">Chính</button>
+                                        </form>
+                                        <form th:action="@{/admin/products/{pid}/images/{iid}/delete(pid=${product.id},iid=${img.id})}" method="post">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1" style="font-size:.7rem"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="small text-muted mb-0" th:if="${images == null or images.isEmpty()}">Đang dùng ảnh đại diện mặc định của sản phẩm.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KHU VỰC QUẢN LÝ HÌNH ẢNH ĐỘNG THEO TỪNG MÀU SẮC -->
+            <section id="color-media" class="section-card p-4" th:if="${product != null and colorMedia != null}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-4 border-bottom">
+                    <div>
+                        <h2 class="h5 font-display mb-0">
+                            Ảnh theo màu của <span th:text="${product.name}"></span>
+                        </h2>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 small">
+                        <span class="fc-badge fc-badge-info" th:text="${colorMedia.colors.size()} + ' màu đang có'">0 màu</span>
+                        <span class="fc-badge fc-badge-success" th:text="${colorMedia.colorsWithImagesCount()} + ' màu đã có ảnh'"></span>
+                        <span class="fc-badge fc-badge-warning" th:if="${colorMedia.colorsMissingImagesCount() > 0}"
+                              th:text="${colorMedia.colorsMissingImagesCount()} + ' màu chưa có ảnh riêng'"></span>
+                        <span class="fc-badge fc-badge-success" th:if="${cloudinaryConfigured}">
+                            <i class="bi bi-cloud-check"></i> Lưu Cloudinary
+                        </span>
+                        <span class="fc-badge fc-badge-muted" th:unless="${cloudinaryConfigured}"
+                              title="Chưa cấu hình khóa Cloudinary trong application-local.yml; ảnh upload được lưu trực tiếp tại /uploads">
+                            <i class="bi bi-hdd"></i> Lưu cục bộ (/uploads)
+                        </span>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning small py-2 mb-4" th:if="${colorMedia.colorsMissingImagesCount() > 0}">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    Cảnh báo: Còn <strong th:text="${colorMedia.colorsMissingImagesCount()}">0</strong> màu chưa có bộ ảnh riêng.
+                    Khi khách chọn các màu này, hệ thống sẽ tự động hiển thị ảnh chung dự phòng của sản phẩm (không lấy nhầm ảnh màu khác).
+                </div>
+
+                <div class="d-flex flex-column gap-4">
+                    <div class="border rounded p-3 p-md-4 bg-ivory" th:each="col : ${colorMedia.colors}" th:id="'color-' + ${col.id}">
+                        <!-- Color Header + Status + HEX -->
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="d-inline-block rounded-circle border"
+                                      style="width:22px;height:22px;flex-shrink:0"
+                                      th:styleappend="${col.hexCode != null} ? ';background:' + ${col.hexCode} : ';background:repeating-linear-gradient(45deg,#e8e5df,#e8e5df 4px,#fff 4px,#fff 8px)'"></span>
+                                <div>
+                                    <h3 class="h6 fw-bold mb-0" th:text="'MÀU: ' + ${col.name}">Màu</h3>
+                                    <span class="small text-muted" th:text="'Mã: ' + ${col.code} + ' · ' + ${col.variantCount} + ' biến thể size'"></span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <!-- Trạng thái ảnh màu -->
+                                <span th:if="${col.hasColorImages and col.hasPrimaryImage}" class="fc-badge fc-badge-success">
+                                    <i class="bi bi-check-circle"></i> Đã có ảnh (<span th:text="${col.images.size()}">0</span>)
+                                </span>
+                                <span th:if="${col.hasColorImages and !col.hasPrimaryImage}" class="fc-badge fc-badge-warning">
+                                    <i class="bi bi-exclamation-circle"></i> Thiếu ảnh đại diện màu
+                                </span>
+                                <span th:unless="${col.hasColorImages}" class="fc-badge fc-badge-warning">
+                                    <i class="bi bi-image"></i> Chưa có ảnh riêng
+                                </span>
+
+                                <!-- Cập nhật mã HEX tùy chọn -->
+                                <form th:action="@{/admin/products/{pid}/colors/{cid}/hex(pid=${product.id},cid=${col.id})}"
+                                      method="post" class="d-flex align-items-center gap-1">
+                                    <input type="color" class="form-control form-control-color form-control-sm"
+                                           style="width:34px;height:28px;padding:2px"
+                                           th:value="${col.hexCode ?: '#1C1C1C'}"
+                                           oninput="this.nextElementSibling.value = this.value">
+                                    <input name="hexCode" class="form-control form-control-sm font-monospace"
+                                           style="width:92px" th:value="${col.hexCode}" placeholder="#HEX">
+                                    <button type="submit" class="btn btn-outline-dark btn-sm py-0 px-2" style="height:28px">Lưu HEX</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-danger small py-2 mb-3"
+                             th:if="${colorUploadError != null and colorErrorId == col.id}"
+                             th:text="${colorUploadError}"></div>
+
+                        <!-- Upload nhiều ảnh Cloudinary + Preview trước khi gửi -->
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-7">
+                                <form th:action="@{/admin/products/{pid}/colors/{cid}/images(pid=${product.id},cid=${col.id})}"
+                                      method="post" enctype="multipart/form-data" class="bg-white border rounded p-3">
+                                    <label class="form-label small fw-semibold mb-1">
+                                        <i class="bi bi-cloud-arrow-up me-1"></i>Upload nhiều ảnh cho màu <span th:text="${col.name}"></span> (Cloudinary)
+                                    </label>
+                                    <div class="d-flex gap-2">
+                                        <input type="file" name="files" multiple accept="image/*"
+                                               class="form-control form-control-sm color-file-input"
+                                               th:attr="data-preview-target='preview-' + ${col.id}" required>
+                                        <button type="submit" class="btn btn-dark btn-sm text-nowrap">Tải ảnh lên</button>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2 mt-2" th:id="'preview-' + ${col.id}"></div>
+                                </form>
+                            </div>
+                            <div class="col-md-5">
+                                <form th:action="@{/admin/products/{pid}/colors/{cid}/images/url(pid=${product.id},cid=${col.id})}"
+                                      method="post" class="bg-white border rounded p-3 h-100">
+                                    <label class="form-label small fw-semibold mb-1">
+                                        <i class="bi bi-link-45deg me-1"></i>Hoặc thêm bằng URL ảnh
+                                    </label>
+                                    <div class="d-flex gap-2">
+                                        <input type="url" name="imageUrl" class="form-control form-control-sm"
+                                               placeholder="https://..." required>
+                                        <button type="submit" class="btn btn-outline-dark btn-sm text-nowrap">Thêm URL</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Danh sách ảnh hiện có của màu này -->
+                        <div class="text-muted small py-2" th:unless="${col.hasColorImages}">
+                            Chưa có hình ảnh nào cho màu <strong th:text="${col.name}"></strong>. Hãy tải ảnh lên để khách xem đúng màu khi chuyển lựa chọn.
+                        </div>
+
+                        <div class="row g-3" th:if="${col.hasColorImages}">
+                            <div class="col-6 col-sm-4 col-md-3 col-xl-2" th:each="img : ${col.images}">
+                                <div class="bg-white border rounded p-2 h-100 d-flex flex-column">
+                                    <div class="position-relative mb-2">
+                                        <img th:src="${img.url}" th:alt="${col.name}" class="w-100 rounded"
+                                             style="aspect-ratio:4/5;object-fit:cover">
+                                        <span th:if="${img.primary}" class="badge bg-dark position-absolute top-0 start-0 m-1"
+                                              style="font-size:.7rem">Ảnh chính</span>
+                                    </div>
+                                    <!-- Sắp xếp thứ tự -->
+                                    <form th:action="@{/admin/products/{pid}/colors/{cid}/images/{iid}/order(pid=${product.id},cid=${col.id},iid=${img.id})}"
+                                          method="post" class="d-flex align-items-center gap-1 mb-2">
+                                        <span class="small text-muted" style="font-size:.72rem">TT:</span>
+                                        <input type="number" name="sortOrder" min="0" class="form-control form-control-sm py-0 px-1"
+                                               style="width:52px;font-size:.75rem" th:value="${img.sortOrder}">
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-1" style="font-size:.7rem">Lưu</button>
+                                    </form>
+                                    <div class="d-flex gap-1 mt-auto">
+                                        <form th:unless="${img.primary}" class="flex-grow-1"
+                                              th:action="@{/admin/products/{pid}/colors/{cid}/images/{iid}/primary(pid=${product.id},cid=${col.id},iid=${img.id})}"
+                                              method="post">
+                                            <button type="submit" class="btn btn-outline-dark btn-sm w-100 py-0" style="font-size:.72rem">Chọn chính</button>
+                                        </form>
+                                        <span th:if="${img.primary}" class="small text-accent fw-medium flex-grow-1 text-center" style="font-size:.72rem">Đang chính</span>
+                                        <form th:action="@{/admin/products/{pid}/colors/{cid}/images/{iid}/delete(pid=${product.id},cid=${col.id},iid=${img.id})}"
+                                              method="post" onsubmit="return confirm('Xóa ảnh này khỏi màu?')">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-1" style="font-size:.72rem" aria-label="Xóa">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+<script>
+    // Preview tức thì các màu admin nhập khi tạo/sửa biến thể
+    const csvInput = document.getElementById('colorsCsvInput');
+    const previewTags = document.getElementById('colorsLivePreview');
+    if (csvInput && previewTags) {
+        const renderPreview = () => {
+            const parts = [...new Set(csvInput.value.split(',').map(s => s.trim()).filter(Boolean))];
+            previewTags.innerHTML = parts.map(c =>
+                `<span class="badge bg-light text-dark border fw-normal">Màu: ${c.replace(/</g, '&lt;')}</span>`
+            ).join('');
+        };
+        csvInput.addEventListener('input', renderPreview);
+        renderPreview();
+    }
+
+    // Nút chọn nhanh Màu sắc & Kích cỡ (1-click)
+    document.querySelectorAll('.quick-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.chipTarget);
+            if (!input) return;
+            const val = btn.dataset.chipValue;
+            const parts = input.value.split(',').map(s => s.trim()).filter(Boolean);
+            if (!parts.some(p => p.toLowerCase() === val.toLowerCase())) {
+                parts.push(val);
+                input.value = parts.join(', ');
+                input.dispatchEvent(new Event('input'));
+            }
+        });
+    });
+    document.querySelectorAll('.quick-chip-set').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.chipTarget);
+            if (input) input.value = btn.dataset.chipValue;
+        });
+    });
+
+    // Cập nhật tên & giá trên thẻ xem trước trực tiếp
+    const nameIn = document.getElementById('prodNameInput');
+    const priceIn = document.getElementById('prodPriceInput');
+    const liveTitle = document.getElementById('liveCardTitle');
+    const livePrice = document.getElementById('liveCardPrice');
+    if (nameIn && liveTitle) {
+        nameIn.addEventListener('input', () => {
+            liveTitle.textContent = nameIn.value.trim() || 'Tên sản phẩm mới';
+        });
+    }
+    if (priceIn && livePrice) {
+        priceIn.addEventListener('input', () => {
+            const n = Number(priceIn.value || 0);
+            livePrice.textContent = (Number.isFinite(n) && n > 0 ? n.toLocaleString('vi-VN') : '0') + ' ₫';
+        });
+    }
+
+    // Xem trước ảnh Mặt Trước / Mặt Sau trong Dropzone + đồng bộ sang Thẻ Xem Trước (rê chuột đổi mặt ngay!)
+    document.querySelectorAll('[data-drop-preview]').forEach(input => {
+        input.addEventListener('change', () => {
+            const side = input.dataset.dropPreview;
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            if (side === 'front') {
+                const img = document.getElementById('frontDropImg');
+                const empty = document.getElementById('frontDropEmpty');
+                const live = document.getElementById('liveCardFront');
+                if (img) { img.src = url; img.classList.remove('d-none'); }
+                if (empty) empty.classList.add('d-none');
+                if (live) live.src = url;
+            } else {
+                const img = document.getElementById('backDropImg');
+                const empty = document.getElementById('backDropEmpty');
+                const live = document.getElementById('liveCardBack');
+                if (img) { img.src = url; img.classList.remove('d-none'); }
+                if (empty) empty.classList.add('d-none');
+                if (live) { live.src = url; live.classList.remove('d-none'); }
+            }
+        });
+    });
+
+    // Xem trước ảnh đã chọn trước khi upload lên Cloudinary
+    document.querySelectorAll('.color-file-input').forEach(input => {
+        input.addEventListener('change', () => {
+            const box = document.getElementById(input.dataset.previewTarget);
+            if (!box) return;
+            box.innerHTML = '';
+            [...(input.files || [])].slice(0, 8).forEach(file => {
+                const url = URL.createObjectURL(file);
+                const img = document.createElement('img');
+                img.src = url;
+                img.style.cssText = 'width:52px;height:65px;object-fit:cover;border-radius:4px;border:1px solid #ddd';
+                box.appendChild(img);
+            });
+        });
+    });
+</script>
+</body>
+</html>

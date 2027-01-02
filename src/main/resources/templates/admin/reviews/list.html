@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Kiểm duyệt đánh giá sản phẩm')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('reviews')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Kiểm duyệt & phản hồi đánh giá', 'Đánh giá')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <form th:action="@{/admin/reviews}" method="get" class="section-card p-3 mb-4 d-flex flex-wrap gap-2">
+                <input name="q" class="form-control form-control-sm" style="width:240px" th:value="${q}" placeholder="Sản phẩm, khách hàng, nội dung...">
+                <select name="rating" class="form-select form-select-sm" style="width:130px">
+                    <option value="">Tất cả sao</option>
+                    <option th:each="r : ${#numbers.sequence(5, 1, -1)}" th:value="${r}" th:text="${r + ' sao'}" th:selected="${rating == r}"></option>
+                </select>
+                <select name="status" class="form-select form-select-sm" style="width:150px">
+                    <option value="">Mọi trạng thái</option>
+                    <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${status == s}"></option>
+                </select>
+                <button type="submit" class="btn btn-dark btn-sm">Lọc</button>
+            </form>
+
+            <div class="d-flex flex-column gap-3">
+                <div class="section-card p-4" th:each="r : ${reviews.content}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <a class="fw-semibold text-decoration-none" th:href="@{/products/{s}(s=${r.product.slug})}" th:text="${r.product.name}"></a>
+                            <span class="small text-muted ms-2" th:text="'bởi ' + ${r.user.fullName} + ' (Đơn ' + ${r.order.code} + ')'"></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fc-badge" th:classappend="${r.status.name() == 'APPROVED'} ? 'fc-badge-success' : 'fc-badge-muted'"
+                                  th:text="${r.status.label}"></span>
+                            <span class="small text-muted" th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <i th:each="s : ${#numbers.sequence(1, 5)}" class="bi bi-star-fill small"
+                           th:classappend="${s <= r.rating} ? 'star-filled' : 'star-empty'"></i>
+                    </div>
+                    <p class="small mb-3" th:text="${r.comment ?: '(Không có bình luận)'}"></p>
+
+                    <form th:action="@{/admin/reviews/{id}/moderate(id=${r.id})}" method="post" class="row g-2 align-items-end">
+                        <div class="col-md-7">
+                            <input name="adminReply" class="form-control form-control-sm" th:value="${r.adminReply}"
+                                   placeholder="Nhập phản hồi của cửa hàng...">
+                        </div>
+                        <div class="col-md-3">
+                            <select name="status" class="form-select form-select-sm">
+                                <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}" th:selected="${r.status == s}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button type="submit" class="btn btn-dark btn-sm">Cập nhật</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="fc-empty" th:if="${reviews.isEmpty()}">
+                    <p class="small text-muted mb-0">Chưa có đánh giá nào.</p>
+                </div>
+            </div>
+            <div th:replace="~{layout/base :: pagination(${reviews})}"></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<!-- Thẻ sản phẩm 4:5 editorial có chọn màu nhanh đổi ảnh động cho TẤT CẢ sản phẩm -->
+<article th:fragment="card(p, stats)" class="p-card" th:attr="data-product-id=${p.id}">
+    <div class="p-card-media" th:attr="data-has-hover=${stats.hoverImage(p.id) != null ? 'true' : 'false'}">
+        <div class="p-badges">
+            <span class="p-badge-sale" th:if="${p.onSale}" th:text="'-' + ${p.discountPercent} + '%'">-20%</span>
+            <span class="p-badge-new" th:if="${p.featured}">Nổi bật</span>
+        </div>
+        <div class="p-actions-overlay">
+            <button sec:authorize="hasRole('CUSTOMER')" type="button"
+                    class="p-action-circle"
+                    th:classappend="${wishlistIds != null and wishlistIds.contains(p.id)} ? 'liked'"
+                    th:attr="data-wishlist-toggle=${p.id}"
+                    aria-label="Yêu thích">
+                <i class="bi" th:classappend="${wishlistIds != null and wishlistIds.contains(p.id)} ? 'bi-heart-fill' : 'bi-heart'"></i>
+            </button>
+            <button type="button" class="p-action-circle" th:attr="data-quick-view=${p.slug}" aria-label="Xem nhanh">
+                <i class="bi bi-eye"></i>
+            </button>
+        </div>
+        <a th:href="@{/products/{slug}(slug=${p.slug})}" th:attr="data-product-link=@{/products/{slug}(slug=${p.slug})}"
+           class="d-block position-relative w-100 h-100">
+            <img class="img-main" th:src="${p.imageUrl ?: '/images/no-image.svg'}" th:alt="${p.name}" loading="lazy">
+            <img class="img-hover" th:if="${stats.hoverImage(p.id) != null}"
+                 th:src="${stats.hoverImage(p.id)}" th:alt="${p.name + ' - góc nhìn khác'}" decoding="async">
+        </a>
+        <div class="p-quick-bar">
+            <a th:href="@{/products/{slug}(slug=${p.slug})}" th:attr="data-product-link=@{/products/{slug}(slug=${p.slug})}"
+               class="btn btn-wine btn-sm w-100"
+               th:text="${p.sizeGuideType.name() == 'ACCESSORY'} ? 'Xem và mua' : 'Chọn size và mua'">Chọn size và mua</a>
+        </div>
+    </div>
+
+    <div class="p-card-body">
+        <div class="p-cat"><span th:text="${p.category.name}">Danh mục</span><span class="d-none d-md-inline" th:text="${' · ' + p.style.label}"></span></div>
+        <a class="p-name" th:href="@{/products/{slug}(slug=${p.slug})}" th:attr="data-product-link=@{/products/{slug}(slug=${p.slug})}"
+           th:text="${p.name}">Tên sản phẩm</a>
+        <div class="p-price-row">
+            <span class="p-price" th:classappend="${p.onSale} ? 'on-sale'" th:insert="~{layout/base :: vnd(${p.price})}"></span>
+            <span class="p-original" th:if="${p.onSale}" th:insert="~{layout/base :: vnd(${p.originalPrice})}"></span>
+        </div>
+
+        <!-- Swatch màu kiểu Teelab: hiển thị ảnh thu nhỏ sản phẩm (fallback sang chấm màu) -->
+        <div class="d-flex flex-wrap gap-1 mt-1" th:if="${!stats.swatches(p.id).isEmpty()}">
+            <button type="button"
+                    th:each="sw : ${stats.swatches(p.id)}"
+                    th:class="${sw.imageUrl != null and !sw.imageUrl.contains('no-image')} ? 'p-swatch-thumb' : 'p-dot'"
+                    th:attr="data-card-swatch=${sw.colorId},data-swatch-img=${sw.imageUrl},data-swatch-back-img=${sw.backImageUrl},data-swatch-code=${sw.code},data-swatch-name=${sw.name}"
+                    th:title="${sw.name}" th:aria-label="'Xem màu ' + ${sw.name}">
+                <img th:if="${sw.imageUrl != null and !sw.imageUrl.contains('no-image')}"
+                     th:src="${sw.imageUrl}" th:alt="${sw.name}" loading="lazy">
+                <span th:unless="${sw.imageUrl != null and !sw.imageUrl.contains('no-image')}"
+                      class="color-swatch-dot" th:style="'background:' + ${sw.hexCode ?: '#C9C7C5'}"></span>
+            </button>
+        </div>
+
+        <div class="p-meta">
+            <span th:if="${stats.branchesInStock(p.id) > 0}" class="p-stock"
+                  th:text="'Còn ở ' + ${stats.branchesInStock(p.id)} + ' chi nhánh'">Còn hàng</span>
+            <span th:if="${stats.branchesInStock(p.id) == 0}" class="p-stock out">Tạm hết hàng</span>
+            <span class="d-inline-flex align-items-center gap-2">
+                <span th:if="${stats.ratingCount(p.id) > 0}" class="text-dark">
+                    <i class="bi bi-star-fill star-filled"></i>
+                    <span th:text="${stats.ratingAvg(p.id)}">4.8</span>
+                </span>
+                <span th:if="${stats.sold(p.id) > 0}" th:text="'Đã bán ' + ${stats.sold(p.id)}">Đã bán 0</span>
+            </span>
+        </div>
+    </div>
+</article>
+</body>
+</html>
