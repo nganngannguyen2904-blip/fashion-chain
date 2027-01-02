@@ -100,6 +100,28 @@ class WebSocketIntegrationTest {
     }
 
     @Test
+    void customerMessage_reachesAdminAndStaffInboxRealtime() throws Exception {
+        Inbox adminInbox = new Inbox();
+        Inbox staffInbox = new Inbox();
+        Inbox adminConv = new Inbox();
+        StompSession admin = connect("admin@fashion.vn", adminInbox);
+        admin.subscribe("/topic/chat.staff", adminInbox);
+        admin.subscribe("/topic/chat.7", adminConv);
+        StompSession staff = connect("staff.hn@fashion.vn", staffInbox);
+        staff.subscribe("/topic/chat.staff", staffInbox);
+        StompSession customer = connect("customer1@fashion.vn", new Inbox());
+        Thread.sleep(300);
+
+        send(customer, "/app/chat.send", "{\"customerId\":7,\"content\":\"" + MARK + "shop ơi\"}");
+        assertThat(adminInbox.frames.poll(5, TimeUnit.SECONDS)).contains(MARK + "shop ơi").contains("\"fromStaff\":false");
+        assertThat(staffInbox.frames.poll(5, TimeUnit.SECONDS)).contains(MARK + "shop ơi").contains("\"fromStaff\":false");
+        assertThat(adminConv.frames.poll(5, TimeUnit.SECONDS)).contains(MARK + "shop ơi").contains("\"fromStaff\":false");
+        customer.disconnect();
+        admin.disconnect();
+        staff.disconnect();
+    }
+
+    @Test
     void anonymousHandshake_rejected() {
         assertThatThrownBy(() -> connect(null, new Inbox())).isInstanceOf(ExecutionException.class);
     }

@@ -23,7 +23,13 @@
         return el;
     }
 
+    const seenIds = new Set();
+
     function append(m) {
+        if (m.id != null) {
+            if (seenIds.has(String(m.id))) return;
+            seenIds.add(String(m.id));
+        }
         const empty = box.querySelector('.chat-empty');
         if (empty) empty.remove();
         box.append(bubble(m));
@@ -31,6 +37,11 @@
     }
 
     box.scrollTop = box.scrollHeight;
+    FC.ws.onConnect(() => {
+        if (!error.classList.contains('d-none') && error.textContent.includes('Đang kết nối lại')) {
+            error.classList.add('d-none');
+        }
+    });
     FC.ws.subscribe('/topic/chat.' + customerId, append);
     FC.ws.subscribe('/user/queue/errors', message => {
         error.textContent = message;

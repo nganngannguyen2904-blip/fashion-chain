@@ -105,8 +105,8 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label small fw-medium"
-                                           th:text="${product != null ? 'Thêm size mới (cách nhau dấu phẩy)' : 'Kích cỡ *'}"></label>
-                                    <input id="sizesCsvInput" class="form-control" th:field="*{sizes}" placeholder="S, M, L, XL">
+                                           th:text="${product != null ? 'Thêm size mới (chỉ S, M, L, XL)' : 'Kích cỡ chuẩn (chỉ S, M, L, XL) *'}"></label>
+                                    <input id="sizesCsvInput" class="form-control bg-light" th:field="*{sizes}" placeholder="S, M, L, XL" readonly>
                                     <div class="d-flex flex-wrap gap-1 mt-2">
                                         <button type="button" class="btn btn-outline-dark btn-sm py-0 px-2 quick-chip-set"
                                                 data-chip-target="sizesCsvInput" data-chip-value="S, M, L, XL">Chọn S–XL</button>
@@ -118,9 +118,10 @@
                                                 data-chip-target="sizesCsvInput" data-chip-value="L">+ L</button>
                                         <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
                                                 data-chip-target="sizesCsvInput" data-chip-value="XL">+ XL</button>
-                                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2 quick-chip"
-                                                data-chip-target="sizesCsvInput" data-chip-value="XXL">+ XXL</button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 quick-chip-set"
+                                                data-chip-target="sizesCsvInput" data-chip-value="">Xóa</button>
                                     </div>
+                                    <div class="form-text">Hệ thống thống nhất 4 size S, M, L, XL cho toàn bộ sản phẩm.</div>
                                 </div>
                             </div>
                         </div>

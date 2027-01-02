@@ -371,11 +371,11 @@
     </script>
     <th:block sec:authorize="isAuthenticated()">
         <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
-        <script th:src="@{/js/ws-client.js}"></script>
-        <script th:src="@{/js/notifications.js}"></script>
+        <script th:src="@{/js/ws-client.js(v=2)}"></script>
+        <script th:src="@{/js/notifications.js(v=2)}"></script>
     </th:block>
     <script sec:authorize="hasRole('CUSTOMER')">window.FC_IS_CUSTOMER = true;</script>
-    <script sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')" th:src="@{/js/chat-widget.js}"></script>
+    <script sec:authorize="!hasAnyRole('ADMIN','REGION_MANAGER','BRANCH_MANAGER','STAFF')" th:src="@{/js/chat-widget.js(v=2)}"></script>
 </th:block>
 </body>
 </html>

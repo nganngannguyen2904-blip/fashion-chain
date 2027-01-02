@@ -58,7 +58,7 @@ public class ChatService {
         // Thông báo tin nhắn mới lưu DB + WebSocket
         if (notificationService != null) {
             if (actor.hasRole(Role.CUSTOMER)) {
-                notificationService.notifyAdmins("Tin nhắn mới từ " + customer.getFullName(),
+                notificationService.notifySupportStaff("Tin nhắn mới từ " + customer.getFullName(),
                         "/admin/chat?customerId=" + customer.getId(), NotificationType.CHAT);
             } else {
                 notificationService.notify(customer.getId(), "Nhân viên hỗ trợ đã phản hồi tin nhắn của bạn",

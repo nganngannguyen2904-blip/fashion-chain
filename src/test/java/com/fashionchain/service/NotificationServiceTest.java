@@ -57,8 +57,9 @@ class NotificationServiceTest {
         notificationService.notifyBranchStaff(3L, MARK + "c", "/admin/orders/9");
         verify(messaging).convertAndSendToUser(eq("manager.hcm@fashion.vn"), anyString(), any(Object.class));
         verify(messaging).convertAndSendToUser(eq("staff.hcm@fashion.vn"), anyString(), any(Object.class));
+        verify(messaging).convertAndSendToUser(eq("admin@fashion.vn"), anyString(), any(Object.class));
         verifyNoMoreInteractions(messaging);
-        assertThat(rows(MARK + "c")).isEqualTo(2);
+        assertThat(rows(MARK + "c")).isEqualTo(3);
     }
 
     @Test

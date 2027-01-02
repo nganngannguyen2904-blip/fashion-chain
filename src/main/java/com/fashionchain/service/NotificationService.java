@@ -74,6 +74,13 @@ public class NotificationService {
                 .forEach(u -> send(u, message, link, type));
     }
 
+    /** Báo cho tất cả nhân viên hỗ trợ (ADMIN, quản lý chi nhánh, nhân viên) đang hoạt động. */
+    @Transactional
+    public void notifySupportStaff(String message, String link, NotificationType type) {
+        userRepository.findByRoleInAndEnabledTrue(List.of(Role.ADMIN, Role.BRANCH_MANAGER, Role.STAFF))
+                .forEach(u -> send(u, message, link, type));
+    }
+
     @Transactional(readOnly = true)
     public NotificationView.Inbox inbox(Long userId) {
         return new NotificationView.Inbox(notificationRepository.countByUserIdAndReadFalse(userId),

@@ -61,7 +61,13 @@
     let customerId = null;
     let loaded = false;
 
+    const seenIds = new Set();
+
     function add(m) {
+        if (m.id != null) {
+            if (seenIds.has(String(m.id))) return;
+            seenIds.add(String(m.id));
+        }
         const hint = body.querySelector('p.text-muted');
         if (hint) hint.remove();
         const el = document.createElement('div');
@@ -89,6 +95,11 @@
                 c.messages.forEach(add);
                 if (customerId === null && window.FC && window.FC.ws) {
                     customerId = c.customerId;
+                    FC.ws.onConnect(() => {
+                        if (!error.classList.contains('d-none') && error.textContent.includes('Đang kết nối lại')) {
+                            error.classList.add('d-none');
+                        }
+                    });
                     FC.ws.subscribe('/topic/chat.' + customerId, m => {
                         add(m);
                         if (panel.classList.contains('d-none') && m.fromStaff) {

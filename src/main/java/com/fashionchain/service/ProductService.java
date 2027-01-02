@@ -114,11 +114,13 @@ public class ProductService {
         return variantRepository.activeColors();
     }
 
+    private static final List<String> ALLOWED_SIZES = List.of("S", "M", "L", "XL");
+
     @Transactional(readOnly = true)
     public List<String> filterSizes() {
-        List<String> letters = List.of("XS", "S", "M", "L", "XL", "XXL");
         return variantRepository.activeSizes().stream()
-                .sorted(Comparator.comparingInt((String s) -> letters.contains(s) ? letters.indexOf(s) : 100).thenComparing(s -> s))
+                .filter(ALLOWED_SIZES::contains)
+                .sorted(Comparator.comparingInt(ALLOWED_SIZES::indexOf))
                 .toList();
     }
 
@@ -234,7 +236,11 @@ public class ProductService {
                     byBranch.values().stream().mapToInt(Integer::intValue).sum());
         }).toList();
         List<String> colors = syncedColors.stream().map(ProductColor::getDisplayName).toList();
-        List<String> sizes = product.getVariants().stream().map(ProductVariant::getSize).distinct().toList();
+        List<String> sizes = product.getVariants().stream()
+                .map(ProductVariant::getSize)
+                .distinct()
+                .sorted(Comparator.comparingInt((String s) -> ALLOWED_SIZES.contains(s) ? ALLOWED_SIZES.indexOf(s) : 100).thenComparing(s -> s))
+                .toList();
         var colorMedia = productColorService.buildProductMedia(product);
         return new ProductDetailView(product, variants, colors, sizes, branches, colorMedia);
     }
@@ -247,7 +253,7 @@ public class ProductService {
     @Transactional
     public Product create(ProductForm form, MultipartFile image, MultipartFile backImage) {
         List<String> colors = parseList(form.getColors(), 30, false);
-        List<String> sizes = parseList(form.getSizes(), 10, true);
+        List<String> sizes = parseAllowedSizes(form.getSizes());
         if (colors.isEmpty() || sizes.isEmpty()) {
             throw new BusinessException("Cần ít nhất một màu và một size");
         }
@@ -323,7 +329,7 @@ public class ProductService {
         }
         apply(product, form);
         List<String> newColors = parseList(form.getColors(), 30, false);
-        List<String> newSizes = parseList(form.getSizes(), 10, true);
+        List<String> newSizes = parseAllowedSizes(form.getSizes());
         if (!newColors.isEmpty() && newSizes.isEmpty()) {
             newSizes = product.getVariants().stream().map(ProductVariant::getSize).distinct().toList();
         } else if (newColors.isEmpty() && !newSizes.isEmpty()) {
@@ -426,6 +432,16 @@ public class ProductService {
         productRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Không tìm thấy sản phẩm"))
                 .setActive(active);
+    }
+
+    private List<String> parseAllowedSizes(String raw) {
+        List<String> parsed = parseList(raw, 10, true);
+        for (String s : parsed) {
+            if (!ALLOWED_SIZES.contains(s)) {
+                throw new BusinessException("Chỉ hỗ trợ 4 size chuẩn thống nhất: S, M, L, XL (không dùng size số hoặc cỡ khác)");
+            }
+        }
+        return parsed.stream().sorted(Comparator.comparingInt(ALLOWED_SIZES::indexOf)).toList();
     }
 
     private void addVariants(Product product, List<String> colors, List<String> sizes) {

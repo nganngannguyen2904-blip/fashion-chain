@@ -210,9 +210,9 @@
             }
         });
 
-        // Realtime tin nhắn khách hàng gửi tới cho nhân viên/admin
+        // Realtime tin nhắn khách hàng gửi tới cho nhân viên/admin (đúng đích StompAccessGuard.STAFF_INBOX)
         if (isAdminPage) {
-            FC.ws.subscribe('/topic/staff/chat', m => {
+            FC.ws.subscribe('/topic/chat.staff', m => {
                 if (m && !m.fromStaff && normalizeLink(location.pathname) !== '/admin/chat') {
                     markLinkUnseen('/admin/chat/' + (m.customerId || Date.now()), null);
                     renderAdminBadgesAndRows();
