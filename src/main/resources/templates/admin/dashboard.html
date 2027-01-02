@@ -36,6 +36,10 @@
                     <div class="col-12 col-md-3 d-flex gap-2">
                         <button type="submit" class="btn btn-dark btn-sm flex-grow-1">Lọc thống kê</button>
                         <a th:href="@{/admin}" class="btn btn-outline-secondary btn-sm">Mặc định</a>
+                        <a th:href="@{/admin/export-revenue(year=${year},branchId=${branchId},from=${from},to=${to})}"
+                           class="btn btn-outline-success btn-sm text-nowrap" title="Xuất báo cáo doanh thu ra file Excel/CSV">
+                            <i class="bi bi-file-earmark-spreadsheet me-1"></i>Xuất CSV
+                        </a>
                     </div>
                 </div>
             </form>

@@ -481,6 +481,9 @@
         });
     }
     renderSavedVouchers();
+    if (window.fcSavedVouchers?.syncFromServer) {
+        window.fcSavedVouchers.syncFromServer().then(() => renderSavedVouchers());
+    }
     refreshSummary();
 </script>
 </body>

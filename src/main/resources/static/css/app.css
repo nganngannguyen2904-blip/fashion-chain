@@ -2556,3 +2556,33 @@ body.admin-body {
     color: #FFFFFF;
     vertical-align: middle;
 }
+
+
+/* Print Invoice Styling — Ẩn menu, thanh bên, chat nổi khi bấm In hóa đơn */
+@media print {
+    header, footer, nav, aside,
+    .site-header, .nep-topbar, .site-footer,
+    .admin-sidebar, .admin-topbar, .admin-backdrop,
+    .chat-widget, .nep-promo-dock, .no-print,
+    .btn, form[action*="/status"], form[action*="/returns"] {
+        display: none !important;
+    }
+    body, .admin-body, .admin-shell, .admin-main, .admin-content, main.container {
+        background: #FFFFFF !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+    .section-card {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        break-inside: avoid;
+    }
+    .row > .col-lg-8, .row > .col-lg-4 {
+        width: 100% !important;
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+    a { text-decoration: none !important; color: #000000 !important; }
+}

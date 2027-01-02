@@ -1,0 +1,18 @@
+# Profile Microsoft SQL Server (chạy khi muốn kết nối trực tiếp SQL Server / SSMS ở port 1433)
+# Cách bật: --spring.profiles.active=sqlserver
+spring:
+  datasource:
+    url: ${SQLSERVER_URL:jdbc:sqlserver://localhost:1433;databaseName=fashion_chain;encrypt=true;trustServerCertificate=true}
+    username: ${SQLSERVER_USERNAME:sa}
+    password: ${SQLSERVER_PASSWORD:}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+  flyway:
+    # Các script Flyway hiện viết theo cú pháp MySQL/H2; trên SQL Server Hibernate tự tạo đủ bảng chuẩn NVARCHAR/BIT/IDENTITY.
+    enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        use_nationalized_character_data: true

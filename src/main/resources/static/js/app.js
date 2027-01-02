@@ -326,7 +326,7 @@
             backdrop.addEventListener('click', toggle);
         }
 
-        // 7. Copy & Lưu mã voucher nhanh (lưu vào localStorage để chọn nhanh khi đặt hàng)
+        // 7. Copy & Lưu mã voucher nhanh (đồng bộ Database cho khách đã đăng nhập + fallback localStorage cho khách vãng lai)
         const SAVED_VOUCHER_KEY = 'nep_saved_vouchers';
         window.fcSavedVouchers = {
             get() {
@@ -335,19 +335,63 @@
                     return Array.isArray(raw) ? raw : [];
                 } catch (_) { return []; }
             },
+            setCache(list) {
+                try { localStorage.setItem(SAVED_VOUCHER_KEY, JSON.stringify((list || []).slice(0, 20))); } catch (_) {}
+            },
             save(code, label) {
                 const c = String(code || '').trim().toUpperCase();
                 if (!c) return [];
                 const list = this.get().filter(v => v.code !== c);
                 list.unshift({ code: c, label: label || '', savedAt: Date.now() });
-                try { localStorage.setItem(SAVED_VOUCHER_KEY, JSON.stringify(list.slice(0, 20))); } catch (_) {}
+                this.setCache(list);
+                if (window.FC_IS_CUSTOMER) {
+                    const csrf = window.fcCsrf ? window.fcCsrf() : { header: 'X-XSRF-TOKEN', token: '' };
+                    fetch('/api/vouchers/saved', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', [csrf.header]: csrf.token },
+                        body: JSON.stringify({ code: c, label: label || '' })
+                    }).catch(() => {});
+                }
                 return list;
             },
             remove(code) {
                 const c = String(code || '').trim().toUpperCase();
                 const list = this.get().filter(v => v.code !== c);
-                try { localStorage.setItem(SAVED_VOUCHER_KEY, JSON.stringify(list)); } catch (_) {}
+                this.setCache(list);
+                if (window.FC_IS_CUSTOMER) {
+                    const csrf = window.fcCsrf ? window.fcCsrf() : { header: 'X-XSRF-TOKEN', token: '' };
+                    fetch('/api/vouchers/saved/' + encodeURIComponent(c), {
+                        method: 'DELETE',
+                        headers: { [csrf.header]: csrf.token }
+                    }).catch(() => {});
+                }
                 return list;
+            },
+            syncFromServer() {
+                if (!window.FC_IS_CUSTOMER) return Promise.resolve(this.get());
+                return fetch('/api/vouchers/saved', { headers: { Accept: 'application/json' } })
+                    .then(r => r.ok ? r.json() : null)
+                    .then(serverList => {
+                        if (!Array.isArray(serverList)) return this.get();
+                        const localList = this.get();
+                        const merged = [...serverList];
+                        const serverCodes = new Set(serverList.map(v => v.code));
+                        const csrf = window.fcCsrf ? window.fcCsrf() : { header: 'X-XSRF-TOKEN', token: '' };
+                        localList.forEach(item => {
+                            if (item && item.code && !serverCodes.has(item.code)) {
+                                merged.push({ code: item.code, label: item.label || '' });
+                                fetch('/api/vouchers/saved', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json', [csrf.header]: csrf.token },
+                                    body: JSON.stringify({ code: item.code, label: item.label || '' })
+                                }).catch(() => {});
+                            }
+                        });
+                        this.setCache(merged);
+                        markSavedChips();
+                        return merged;
+                    })
+                    .catch(() => this.get());
             }
         };
 
@@ -363,6 +407,9 @@
             });
         }
         markSavedChips();
+        if (window.FC_IS_CUSTOMER) {
+            window.fcSavedVouchers.syncFromServer();
+        }
 
         document.addEventListener('click', (e) => {
             const copyBtn = e.target.closest('[data-copy-code]');

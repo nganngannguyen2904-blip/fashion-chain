@@ -41,7 +41,7 @@ public class Lookbook {
     @Column(name = "cover_image_public_id", length = 255)
     private String coverImagePublicId;
 
-    @Column(name = "gallery_images", columnDefinition = "TEXT")
+    @Column(name = "gallery_images", length = 65535)
     private String galleryImages;
 
     @Column(name = "start_date")
