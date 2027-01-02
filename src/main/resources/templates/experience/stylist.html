@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Đặt lịch tư vấn phối đồ 1-1 tại 3 chi nhánh — NẾP')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <section class="nep-page-banner">
+        <div class="container">
+            <span class="nep-eyebrow">Tư vấn phối đồ · Lịch hẹn cá nhân</span>
+            <h1 class="font-display display-6 text-white mb-2">Đặt lịch tư vấn thời trang 1-1</h1>
+            <p class="text-muted mb-0" style="max-width:58ch">
+                Trải nghiệm tư vấn chọn phom dáng, phối đồ đi làm, sự kiện hoặc thử bộ sưu tập mới trực tiếp cùng chuyên viên tư vấn tại 3 chi nhánh NẾP trên 3 miền.
+            </p>
+        </div>
+    </section>
+
+    <div class="container py-4 py-lg-5">
+        <div th:replace="~{layout/base :: alerts}"></div>
+
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="section-card p-4">
+                    <h2 class="section-title mb-3">Đặt lịch hẹn mới</h2>
+                    <div sec:authorize="!hasRole('CUSTOMER')" class="alert alert-light border small">
+                        Vui lòng <a th:href="@{/auth/login(next='/stylist')}" class="fw-semibold text-wine">đăng nhập tài khoản khách hàng</a> để đặt lịch tư vấn phối đồ.
+                    </div>
+                    <form sec:authorize="hasRole('CUSTOMER')" th:action="@{/stylist/book}" method="post" class="d-flex flex-column gap-3">
+                        <div>
+                            <label class="form-label small fw-semibold" for="branchId">Chọn chi nhánh NẾP</label>
+                            <select id="branchId" name="branchId" class="form-select" required>
+                                <option th:each="b : ${branches}" th:value="${b.id}"
+                                        th:text="${b.name + ' — ' + b.address}"></option>
+                            </select>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold" for="appointmentDate">Ngày hẹn</label>
+                                <input id="appointmentDate" type="date" name="appointmentDate" class="form-control"
+                                       th:attr="min=${minDate}" th:value="${minDate}" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold" for="timeSlot">Khung giờ hoạt động</label>
+                                <select id="timeSlot" name="timeSlot" class="form-select" required>
+                                    <option th:each="s : ${slots}" th:value="${s}" th:text="${s}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold" for="topic">Chủ đề tư vấn</label>
+                            <select id="topic" name="topic" class="form-select" required>
+                                <option th:each="t : ${topics}" th:value="${t}" th:text="${t}"></option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold" for="productId">Sản phẩm bạn đang quan tâm (tùy chọn)</label>
+                            <select id="productId" name="productId" class="form-select">
+                                <option value="">— Không chọn sản phẩm cụ thể —</option>
+                                <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold" for="notes">Nội dung cần hỗ trợ</label>
+                            <textarea id="notes" name="notes" rows="3" class="form-control" maxlength="600"
+                                      placeholder="VD: Cần phối 2 set đồ công sở tông trung tính, muốn thử size M và L..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-wine btn-lg">Xác nhận đặt lịch tư vấn</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="section-card p-4">
+                    <h2 class="section-title mb-3">Lịch hẹn của bạn</h2>
+                    <div sec:authorize="!hasRole('CUSTOMER')" class="small text-muted">
+                        Đăng nhập để xem và quản lý các lịch hẹn tư vấn của bạn.
+                    </div>
+                    <div sec:authorize="hasRole('CUSTOMER')">
+                        <div class="small text-muted py-3" th:if="${appointments == null or appointments.isEmpty()}">
+                            Bạn chưa có lịch hẹn tư vấn nào.
+                        </div>
+                        <div class="d-flex flex-column gap-3" th:if="${appointments != null and !appointments.isEmpty()}">
+                            <div class="border rounded p-3 bg-ivory" th:each="a : ${appointments}">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <strong th:text="${a.code}">ST...</strong>
+                                    <span class="fc-badge" th:classappend="${a.status.badge}" th:text="${a.status.label}">Chờ xác nhận</span>
+                                </div>
+                                <div class="small fw-semibold" th:text="${a.topic}">Chủ đề</div>
+                                <div class="small text-secondary mt-1">
+                                    <i class="bi bi-shop me-1 text-wine"></i><span th:text="${a.branch.name}">Chi nhánh</span>
+                                    · <i class="bi bi-calendar3 ms-2 me-1 text-wine"></i><span th:text="${#temporals.format(a.appointmentDate, 'dd/MM/yyyy')}"></span>
+                                    <strong th:text="${a.timeSlot}"></strong>
+                                </div>
+                                <div class="small text-muted mt-1" th:if="${a.product != null}">
+                                    Sản phẩm quan tâm: <a th:href="@{/products/{s}(s=${a.product.slug})}" th:text="${a.product.name}"></a>
+                                </div>
+                                <div class="small text-muted mt-1" th:if="${a.staffNotes != null}">
+                                    Ghi chú nhân viên tư vấn: <span th:text="${a.staffNotes}"></span>
+                                </div>
+                                <form class="mt-2" th:if="${a.status.name() == 'PENDING' or a.status.name() == 'CONFIRMED'}"
+                                      th:action="@{/stylist/{id}/cancel(id=${a.id})}" method="post"
+                                      onsubmit="return confirm('Hủy lịch hẹn này?')">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Hủy lịch hẹn</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

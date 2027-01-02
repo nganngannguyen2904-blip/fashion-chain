@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Thành viên NẾP — Tích điểm &amp; Giới thiệu bạn bè')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <section class="nep-page-banner">
+        <div class="container d-flex flex-wrap justify-content-between align-items-end gap-4">
+            <div>
+                <span class="nep-eyebrow">Thành viên NẾP · Tích điểm &amp; Giới thiệu nhận thưởng</span>
+                <h1 class="font-display display-6 text-white mb-2">Hạng thành viên: <span th:text="${account.tier.label}">Member</span></h1>
+                <p class="text-muted mb-0" th:text="${account.tier.perks}">Quyền lợi hạng thành viên</p>
+            </div>
+            <div class="d-flex gap-3">
+                <div class="px-4 py-3 rounded" style="background:rgba(113,60,69,.9);color:#fff">
+                    <div class="small opacity-75">Điểm khả dụng</div>
+                    <div class="fs-3 fw-bold" th:text="${account.pointsBalance}">0</div>
+                </div>
+                <div class="px-4 py-3 rounded" style="background:rgba(255,255,255,.1);color:#fff">
+                    <div class="small opacity-75">Điểm tích lũy xét hạng</div>
+                    <div class="fs-3 fw-bold" th:text="${account.lifetimePoints}">0</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container py-4 py-lg-5">
+        <div th:replace="~{layout/base :: alerts}"></div>
+
+        <!-- 4 Membership Tiers -->
+        <div class="row g-3 mb-5">
+            <div class="col-md-6 col-lg-3" th:each="t : ${tiers}">
+                <div class="section-card p-4 h-100"
+                     th:classappend="${t == account.tier} ? 'border-dark bg-sand'">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <strong class="font-display h5 mb-0" th:text="${t.label}">Member</strong>
+                        <span class="badge bg-wine" th:if="${t == account.tier}">Hạng hiện tại</span>
+                    </div>
+                    <div class="small text-wine fw-semibold mb-2" th:text="'Từ ' + ${t.minLifetimePoints} + ' điểm'">0 điểm</div>
+                    <p class="small text-muted mb-0" th:text="${t.perks}"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <!-- Refer & Reward -->
+            <div class="col-lg-6">
+                <div class="section-card p-4 h-100">
+                    <span class="nep-eyebrow">Giới thiệu nhận thưởng</span>
+                    <h2 class="section-title mb-2">Giới thiệu bạn bè — Cùng nhận 50 điểm</h2>
+                    <p class="small text-muted mb-3">
+                        Chia sẻ mã của bạn cho bạn bè. Khi bạn bè hoàn thành đơn hàng đầu tiên từ 300.000 ₫ (không hủy/trả), cả hai sẽ được cộng tự động 50 điểm NẾP Circle.
+                    </p>
+                    <div class="p-3 rounded bg-ivory border d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                        <div>
+                            <div class="small text-muted">Mã giới thiệu của bạn</div>
+                            <strong class="fs-5 text-wine" th:text="${referralCode.code}">NEP-...</strong>
+                        </div>
+                        <button type="button" class="btn btn-wine btn-sm" th:attr="data-copy-code=${referralCode.code}">
+                            <i class="bi bi-copy me-1"></i>Sao chép mã
+                        </button>
+                    </div>
+
+                    <div th:if="${appliedReferral == null}">
+                        <form th:action="@{/circle/referral/apply}" method="post" class="d-flex gap-2">
+                            <input type="text" name="code" class="form-control form-control-sm" required placeholder="Nhập mã giới thiệu từ bạn bè...">
+                            <button type="submit" class="btn btn-dark btn-sm text-nowrap">Áp dụng mã</button>
+                        </form>
+                    </div>
+                    <div class="alert alert-light border small mb-0" th:if="${appliedReferral != null}">
+                        Bạn đã áp dụng mã <strong th:text="${appliedReferral.referralCode}"></strong> — Trạng thái:
+                        <strong class="text-wine" th:text="${appliedReferral.status.label}"></strong>.
+                    </div>
+
+                    <div class="mt-4" th:if="${!referrals.isEmpty()}">
+                        <div class="small fw-semibold mb-2">Lịch sử giới thiệu (<span th:text="${#lists.size(referrals)}">0</span>)</div>
+                        <ul class="list-group list-group-flush small">
+                            <li class="list-group-item px-0 d-flex justify-content-between" th:each="r : ${referrals}">
+                                <span th:text="${r.referee.fullName}">Bạn bè</span>
+                                <span class="fw-semibold text-wine" th:text="${r.status.label}">Trạng thái</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Saved Size Preferences (Fit Guide) -->
+            <div class="col-lg-6">
+                <div class="section-card p-4 h-100">
+                    <span class="nep-eyebrow">Hướng dẫn chọn kích cỡ · Kích cỡ cá nhân</span>
+                    <h2 class="section-title mb-2">Lưu kích cỡ thường dùng của bạn</h2>
+                    <p class="small text-muted mb-3">
+                        Lưu nhanh size quen thuộc theo từng nhóm trang phục mà không cần nhập số đo cơ thể.
+                    </p>
+                    <form th:action="@{/circle/size-preference}" method="post" class="row g-2 mb-4">
+                        <div class="col-sm-5">
+                            <select name="categoryGroup" class="form-select form-select-sm" required>
+                                <option value="TOP">Áo (Sơ mi, Thun, Polo)</option>
+                                <option value="BOTTOM">Quần / Chân váy</option>
+                                <option value="OUTERWEAR">Áo khoác / Blazer</option>
+                                <option value="DRESS">Đầm / Váy liền</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-4">
+                            <select name="preferredSize" class="form-select form-select-sm" required>
+                                <option value="XS">XS</option>
+                                <option value="S">S</option>
+                                <option value="M" selected>M</option>
+                                <option value="L">L</option>
+                                <option value="XL">XL</option>
+                                <option value="XXL">XXL</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-3 d-grid">
+                            <button type="submit" class="btn btn-wine btn-sm">Lưu size</button>
+                        </div>
+                    </form>
+
+                    <div class="small text-muted" th:if="${sizePreferences.isEmpty()}">Bạn chưa lưu kích cỡ nào.</div>
+                    <div class="d-flex flex-wrap gap-2" th:unless="${sizePreferences.isEmpty()}">
+                        <div class="px-3 py-2 rounded bg-ivory border small" th:each="sp : ${sizePreferences}">
+                            <span class="text-muted" th:text="${sp.categoryGroup}">TOP</span>:
+                            <strong class="text-wine ms-1" th:text="${sp.preferredSize}">M</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Points Ledger -->
+        <div class="section-card p-4">
+            <h2 class="section-title mb-3">Lịch sử giao dịch điểm thành viên</h2>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Loại giao dịch</th>
+                        <th>Lý do</th>
+                        <th class="text-end">Biến động điểm</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tx : ${transactions}">
+                        <td class="small text-muted" th:text="${#temporals.format(tx.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td class="small fw-medium" th:text="${tx.type.label}"></td>
+                        <td class="small" th:text="${tx.reason}"></td>
+                        <td class="text-end fw-bold" th:classappend="${tx.pointsDelta >= 0} ? 'text-sage' : 'text-danger'"
+                            th:text="${(tx.pointsDelta >= 0 ? '+' : '') + tx.pointsDelta}">+0</td>
+                    </tr>
+                    <tr th:if="${transactions.isEmpty()}">
+                        <td colspan="4" class="text-center text-muted py-4">Chưa có giao dịch điểm nào. Hoàn thành đơn hàng để bắt đầu tích điểm!</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,27 @@
+flowchart LR
+    Guest["Khách vãng lai"]
+    Cust["Khách hàng (CUSTOMER)"]
+    Staff["Nhân viên (STAFF)"]
+    Mgr["Quản lý chi nhánh (BRANCH_MANAGER)"]
+    Admin["Quản trị viên (ADMIN)"]
+
+    Guest --> UC1["Xem sản phẩm, lọc, tìm kiếm, xem tồn kho chi nhánh"]
+    Guest --> UC2["Đăng ký / Đăng nhập / Quên mật khẩu"]
+
+    Cust --> UC1
+    Cust --> UC3["Quản lý giỏ hàng đa chi nhánh, Wishlist, Địa chỉ"]
+    Cust --> UC4["Áp dụng Voucher, Checkout tách đơn (COD / VNPay / Pickup)"]
+    Cust --> UC5["Theo dõi đơn, Hủy đơn, Đổi trả, Đánh giá, Chat hỗ trợ"]
+
+    Staff --> UC6["Xem tồn kho chi nhánh (Read-only)"]
+    Staff --> UC7["Xử lý đơn hàng, Đổi trả & Chat chi nhánh"]
+
+    Mgr --> UC7
+    Mgr --> UC8["Cập nhật tồn kho, Ngưỡng cảnh báo, Lịch sử kho"]
+    Mgr --> UC9["Tạo / Xuất / Nhận phiếu điều chuyển chi nhánh"]
+    Mgr --> UC10["Quản lý nhân viên STAFF chi nhánh & Dashboard chi nhánh"]
+
+    Admin --> UC8
+    Admin --> UC9
+    Admin --> UC11["Quản lý Sản phẩm, Danh mục, Chi nhánh, Voucher, Đánh giá"]
+    Admin --> UC12["Quản lý toàn bộ Người dùng, Khách hàng & Dashboard toàn chuỗi"]

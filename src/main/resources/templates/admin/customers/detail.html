@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Khách hàng ' + ${customer.fullName})}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('customers')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar(${customer.fullName}, 'Hồ sơ khách hàng')}"></header>
+        <main class="admin-content">
+            <div class="mb-3"><a th:href="@{/admin/customers}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Danh sách khách hàng</a></div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">Tổng số đơn</div><div class="kpi-value" th:text="${summary.orderCount}">0</div></div></div>
+                <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">Tổng chi tiêu (Hoàn tất)</div><div class="kpi-value text-accent" th:insert="~{layout/base :: vnd(${summary.totalSpent})}"></div></div></div>
+                <div class="col-md-4"><div class="kpi-card"><div class="kpi-label">Trạng thái</div><div class="mt-2"><span th:if="${customer.enabled}" class="fc-badge fc-badge-success">Hoạt động</span><span th:unless="${customer.enabled}" class="fc-badge fc-badge-danger">Đã khóa</span></div></div></div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="section-card p-4 mb-4">
+                        <h2 class="section-title mb-3">Thông tin liên hệ</h2>
+                        <div class="small d-flex flex-column gap-2">
+                            <div><strong>Email:</strong> <span th:text="${customer.email}"></span></div>
+                            <div><strong>SĐT:</strong> <span th:text="${customer.phone ?: '—'}"></span></div>
+                            <div><strong>Ngày tham gia:</strong> <span th:text="${#temporals.format(customer.createdAt, 'dd/MM/yyyy')}"></span></div>
+                        </div>
+                    </div>
+                    <div class="section-card p-4">
+                        <h2 class="section-title mb-3">Sản phẩm thường mua</h2>
+                        <div class="small text-muted" th:if="${topProducts.isEmpty()}">Chưa có đơn hàng hoàn tất.</div>
+                        <ul class="list-unstyled small mb-0 d-flex flex-column gap-2" th:if="${!topProducts.isEmpty()}">
+                            <li class="d-flex justify-content-between" th:each="tp : ${topProducts}">
+                                <span th:text="${tp[0]}"></span><strong th:text="'×' + ${tp[1]}"></strong>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-lg-8">
+                    <div class="section-card p-4">
+                        <h2 class="section-title mb-3">Lịch sử mua hàng</h2>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th>Mã đơn</th><th>Chi nhánh</th><th>Trạng thái</th><th class="text-end">Tổng tiền</th><th>Ngày</th></tr></thead>
+                                <tbody>
+                                <tr th:each="o : ${orders.content}">
+                                    <td><a class="font-monospace fw-medium text-decoration-none" th:href="@{/admin/orders/{id}(id=${o.id})}" th:text="${o.code}"></a></td>
+                                    <td class="small" th:text="${o.branch.name}"></td>
+                                    <td><span th:replace="~{layout/base :: statusBadge(${o.status})}"></span></td>
+                                    <td class="text-end fw-medium"><span th:replace="~{layout/base :: vnd(${o.grandTotal})}"></span></td>
+                                    <td class="small text-muted" th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy')}"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

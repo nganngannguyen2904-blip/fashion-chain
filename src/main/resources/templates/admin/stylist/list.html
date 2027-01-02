@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Quản lý lịch hẹn tư vấn')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('stylist')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Lịch hẹn tư vấn phối đồ', 'Lịch hẹn tư vấn')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <form sec:authorize="hasRole('ADMIN')" th:action="@{/admin/stylist}" method="get" class="section-card p-3 mb-4 d-flex flex-wrap gap-2 align-items-center">
+                <label class="small fw-semibold mb-0">Lọc theo chi nhánh:</label>
+                <select name="branchId" class="form-select form-select-sm w-auto">
+                    <option value="">Tất cả 3 chi nhánh</option>
+                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${selectedBranchId == b.id}"></option>
+                </select>
+                <button type="submit" class="btn btn-wine btn-sm">Lọc</button>
+            </form>
+
+            <div class="section-card p-4">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Mã lịch</th>
+                            <th>Khách hàng</th>
+                            <th>Chi nhánh &amp; Thời gian</th>
+                            <th>Chủ đề / Ghi chú</th>
+                            <th>Trạng thái</th>
+                            <th style="min-width:260px">Xử lý</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="a : ${appointments}">
+                            <td class="fw-semibold" th:text="${a.code}">ST...</td>
+                            <td class="small">
+                                <div class="fw-semibold" th:text="${a.user.fullName}">Khách</div>
+                                <div class="text-muted" th:text="${a.user.email}">Email</div>
+                            </td>
+                            <td class="small">
+                                <div class="fw-semibold" th:text="${a.branch.name}">Chi nhánh</div>
+                                <div th:text="${#temporals.format(a.appointmentDate, 'dd/MM/yyyy') + ' · ' + a.timeSlot}"></div>
+                            </td>
+                            <td class="small">
+                                <div class="fw-medium" th:text="${a.topic}">Chủ đề</div>
+                                <div class="text-muted" th:if="${a.notes != null}" th:text="${a.notes}"></div>
+                            </td>
+                            <td><span class="fc-badge" th:classappend="${a.status.badge}" th:text="${a.status.label}"></span></td>
+                            <td>
+                                <form th:action="@{/admin/stylist/{id}/status(id=${a.id})}" method="post" class="d-flex flex-column gap-1">
+                                    <div class="d-flex gap-1">
+                                        <select name="status" class="form-select form-select-sm">
+                                            <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.label}" th:selected="${st == a.status}"></option>
+                                        </select>
+                                        <button type="submit" class="btn btn-wine btn-sm text-nowrap">Lưu</button>
+                                    </div>
+                                    <input type="text" name="staffNotes" class="form-control form-control-sm" th:value="${a.staffNotes}" placeholder="Ghi chú của Stylist...">
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${appointments.isEmpty()}">
+                            <td colspan="6" class="text-center text-muted py-4">Chưa có lịch hẹn Stylist nào.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

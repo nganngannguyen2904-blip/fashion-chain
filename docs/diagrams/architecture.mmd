@@ -1,0 +1,20 @@
+flowchart LR
+    subgraph Client
+        B[Trình duyệt<br/>Thymeleaf + Bootstrap 5]
+        JS[SockJS/STOMP client]
+    end
+    subgraph SpringBoot[Spring Boot App]
+        F[JwtAuthFilter<br/>Cookie / Bearer]
+        SEC[Spring Security<br/>RBAC]
+        C[Controllers<br/>web/* + api/*]
+        WS[WebSocket Broker<br/>STOMP]
+        S[Services<br/>Business logic]
+        R[Repositories<br/>Spring Data JPA]
+    end
+    DB[(MySQL 8.0)]
+    CL[(Cloudinary)]
+
+    B -- HTTP + cookie JWT --> F --> SEC --> C --> S --> R --> DB
+    JS -- ws handshake + JWT --> WS --> S
+    S -- upload ảnh --> CL
+    S -- convertAndSendToUser --> WS -- push --> JS

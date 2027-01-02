@@ -1,0 +1,17 @@
+flowchart TB
+    subgraph Client["Khách hàng & Quản trị viên"]
+        Web["Trình duyệt Desktop / Mobile"]
+    end
+    subgraph Server["Application Server (JVM 17+)"]
+        App["Spring Boot 3.3.5 JAR\n(Thymeleaf + REST + WebSocket STOMP)"]
+    end
+    subgraph Data["Data & External Services"]
+        MySQL[("MySQL 8.0\n(Flyway V1-V5)")]
+        Cloud["Cloudinary CDN\n(Ảnh sản phẩm / Avatar / Review)"]
+        VNPay["VNPay Payment Gateway\n(HMAC-SHA512 Sandbox/Prod)"]
+    end
+
+    Web -->|"HTTPS / WSS"| App
+    App -->|"JDBC + HikariCP"| MySQL
+    App -->|"HTTPS API"| Cloud
+    App -->|"HTTPS Redirect + Callback"| VNPay

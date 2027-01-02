@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Quản lý khách hàng')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('customers')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý khách hàng', 'Khách hàng')}"></header>
+        <main class="admin-content">
+            <form th:action="@{/admin/customers}" method="get" class="section-card p-3 mb-4 d-flex gap-2">
+                <input name="q" class="form-control form-control-sm" style="max-width:300px" th:value="${q}" placeholder="Tên, email, SĐT khách hàng...">
+                <button type="submit" class="btn btn-dark btn-sm">Tìm kiếm</button>
+            </form>
+
+            <div class="section-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Khách hàng</th><th>Điện thoại</th><th class="text-center">Tổng đơn</th><th class="text-end">Tổng chi tiêu</th><th>Trạng thái</th><th></th></tr></thead>
+                        <tbody>
+                        <tr th:each="c : ${customers.content}"
+                            th:with="s=${summaries[c.id] ?: T(com.fashionchain.service.UserService.CustomerSummary).EMPTY}">
+                            <td>
+                                <div class="fw-semibold" th:text="${c.fullName}"></div>
+                                <div class="small text-muted" th:text="${c.email}"></div>
+                            </td>
+                            <td class="small" th:text="${c.phone ?: '—'}"></td>
+                            <td class="text-center fw-semibold" th:text="${s.orderCount}">0</td>
+                            <td class="text-end fw-semibold"><span th:replace="~{layout/base :: vnd(${s.totalSpent})}"></span></td>
+                            <td>
+                                <span th:if="${c.enabled}" class="fc-badge fc-badge-success">Hoạt động</span>
+                                <span th:unless="${c.enabled}" class="fc-badge fc-badge-danger">Đã khóa</span>
+                            </td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-dark" th:href="@{/admin/customers/{id}(id=${c.id})}">Hồ sơ</a></td>
+                        </tr>
+                        <tr th:if="${customers.isEmpty()}"><td colspan="6" class="text-center text-muted py-4">Không tìm thấy khách hàng.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div th:replace="~{layout/base :: pagination(${customers})}"></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

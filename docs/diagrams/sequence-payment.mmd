@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor C as Khách hàng
+    participant PC as PaymentController
+    participant PS as PaymentService
+    participant GW as VnPayPaymentGateway
+    participant VNP as VNPay Sandbox / Demo
+
+    C->>PC: Đặt hàng chọn phương thức VNPAY
+    PC->>PS: buildRedirectUrl(payment, clientIp)
+    PS->>GW: Ký tham số bằng HMAC-SHA512
+    GW-->>C: Redirect URL VNPay (hoặc /payments/demo/{ref} khi chưa cấu hình)
+    C->>VNP: Thực hiện thanh toán
+    VNP-->>PC: GET /payments/vnpay/return?vnp_TxnRef=...&vnp_SecureHash=...
+    PC->>PS: handleVnPayCallback(params)
+    PS->>GW: verifyCallback(params) — kiểm tra chữ ký HMAC-SHA512
+    alt Chữ ký giả mạo
+        PS-->>C: 400 Bad Request (Từ chối callback)
+    else Chữ ký hợp lệ & vnp_ResponseCode == 00
+        PS->>PS: Kiểm tra idempotent (nếu đã PAID thì bỏ qua)
+        PS->>PS: Cập nhật Payment=PAID, Order.paymentStatus=PAID + thông báo WebSocket
+        PC-->>C: Redirect /orders/{id}?paid
+    end
