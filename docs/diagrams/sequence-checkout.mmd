@@ -1,0 +1,32 @@
+sequenceDiagram
+    actor C as Khách hàng
+    participant OC as OrderController
+    participant OS as OrderService
+    participant VS as VoucherService
+    participant INV as BranchInventoryRepo
+    participant PS as PaymentService
+    participant NS as NotificationService
+
+    C->>OC: POST /orders/checkout (địa chỉ, giao hàng, thanh toán, voucher)
+    OC->>OS: checkout(userId, request)
+    OS->>OS: Nhóm CartItems theo từng chi nhánh (byBranch)
+    OS->>INV: Kiểm tra tồn kho toàn giỏ (mọi chi nhánh)
+    alt Có chi nhánh thiếu hàng
+        OS-->>C: 409 Conflict (Rollback toàn bộ, giữ nguyên giỏ)
+    end
+    opt Có nhập mã Voucher
+        OS->>VS: claimForCheckout() — UPDATE used_count + 1 WHERE used_count < max_uses
+        alt Voucher hết hạn / vượt lượt
+            VS-->>C: 400 / 409 (Rollback toàn bộ)
+        end
+    end
+    loop Với mỗi chi nhánh trong giỏ
+        OS->>INV: decreaseStock() nguyên tử (WHERE quantity >= qty)
+        OS->>OS: Tạo Order riêng + phân bổ giảm giá + tính phí vận chuyển
+        OS->>OS: Lưu OrderStatusHistory & InventoryTransaction (SALE)
+        OS->>PS: createForOrder(order)
+        OS->>NS: notifyBranchStaff(branchId, "Có đơn hàng mới ...")
+    end
+    OS->>OS: Xóa giỏ hàng & Commit Transaction
+    NS-->>C: Đẩy thông báo WebSocket (afterCommit) tới nhân viên chi nhánh
+    OC-->>C: Chuyển tới trang chi tiết đơn / cổng thanh toán VNPay

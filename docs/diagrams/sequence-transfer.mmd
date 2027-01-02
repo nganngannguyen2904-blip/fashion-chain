@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor SrcMgr as Quản lý CN Nguồn
+    actor Admin as Quản trị viên (ADMIN)
+    actor DstMgr as Quản lý CN Đích
+    participant TS as StockTransferService
+    participant Repo as StockTransferRepo & InventoryRepo
+    participant Ledger as InventoryTransaction
+
+    SrcMgr->>TS: Tạo phiếu điều chuyển (DRAFT / PENDING)
+    TS->>Repo: Kiểm tra tồn kho khả dụng tại CN nguồn
+    Admin->>TS: approve(id) — PENDING → APPROVED
+    SrcMgr->>TS: dispatch(id)
+    TS->>Repo: transitionStatus(APPROVED → IN_TRANSIT) nguyên tử
+    TS->>Repo: decreaseStock(sourceBranch) nguyên tử
+    TS->>Ledger: Ghi lịch sử TRANSFER_OUT + kiểm tra cảnh báo tồn thấp
+    DstMgr->>TS: receive(id, receivedQty, discrepancyNote)
+    TS->>Repo: transitionStatus(IN_TRANSIT → RECEIVED) nguyên tử (chống cộng lặp)
+    TS->>Repo: increaseStock(targetBranch, actualQty)
+    TS->>Ledger: Ghi lịch sử TRANSFER_IN
+    TS-->>SrcMgr: Thông báo WebSocket CN đích đã nhận hàng
