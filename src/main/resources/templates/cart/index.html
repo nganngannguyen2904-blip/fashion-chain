@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Giỏ hàng')}"></head>
+<body>
+<nav th:replace="~{layout/base :: navbar}"></nav>
+<!-- Giỏ nhóm theo chi nhánh lấy hàng: mỗi nhóm thành một đơn riêng khi đặt hàng -->
+<main class="container py-4">
+    <h1 class="section-heading mb-4">Giỏ hàng</h1>
+    <div class="alert alert-success" th:if="${param.added}" role="status"><i class="bi bi-check-circle"></i> Đã thêm vào giỏ.</div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}" role="alert"></div>
+
+    <div th:if="${cart.empty}" class="fc-empty">
+        <p class="mb-3">Giỏ của bạn đang trống.</p>
+        <a class="btn btn-dark" th:href="@{/products}">Xem sản phẩm</a>
+    </div>
+
+    <th:block th:unless="${cart.empty}">
+        <div class="section-card px-3 py-2 mb-2 d-none d-md-flex small text-muted cart-cols">
+            <span class="c-prod">Sản phẩm</span><span class="c-price">Đơn giá</span><span class="c-qty">Số lượng</span>
+            <span class="c-total">Số tiền</span><span class="c-act">Thao tác</span>
+        </div>
+
+        <section class="section-card mb-3" th:each="g : ${cart.groups}" th:attr="data-branch-group=${g.branchId}">
+            <div class="group-head"><i class="bi bi-shop text-accent"></i> <strong th:text="${g.branchName}">Chi nhánh</strong></div>
+
+            <div class="px-3 py-3 cart-cols flex-wrap border-bottom" th:each="l : ${g.lines}"
+                 th:with="here=${l.stockHere()}" th:classappend="${here < l.quantity} ? 'line-missing'">
+                <div class="c-prod d-flex gap-3">
+                    <a th:href="@{/products/{s}(s=${l.slug},color=${l.color})}">
+                        <img th:src="${l.imageUrl ?: '/images/no-image.svg'}" th:alt="${l.productName}" class="cart-img">
+                    </a>
+                    <div class="min-w-0">
+                        <a class="text-body text-decoration-none fw-medium" th:href="@{/products/{s}(s=${l.slug},color=${l.color})}" th:text="${l.productName}"></a>
+                        <div class="small text-muted" th:text="${l.color} + ', size ' + ${l.size}"></div>
+                        <!-- Đổi chi nhánh lấy hàng cho dòng này -->
+                        <form th:action="@{/cart/branch}" method="post" class="mt-1">
+                            <input type="hidden" name="variantId" th:value="${l.variantId}">
+                            <label class="visually-hidden" th:for="'b' + ${l.variantId}">Chi nhánh lấy hàng</label>
+                            <select th:id="'b' + ${l.variantId}" name="branchId" class="form-select form-select-sm w-auto auto-submit">
+                                <option th:each="b : ${navBranches}" th:value="${b.id}" th:selected="${b.id == l.branchId}"
+                                        th:disabled="${b.id != l.branchId and l.stockAt(b.id) < l.quantity}"
+                                        th:text="${b.name} + ' (còn ' + ${l.stockAt(b.id)} + ')'">Chi nhánh</option>
+                            </select>
+                        </form>
+                        <div class="small text-danger mt-1" th:if="${here == 0}"><i class="bi bi-exclamation-circle"></i> Hết tại chi nhánh này</div>
+                        <div class="small text-danger mt-1" th:if="${here > 0 and here < l.quantity}"
+                             th:text="'Chi nhánh này chỉ còn ' + ${here} + ', bạn giảm số lượng hoặc đổi chi nhánh nhé'"></div>
+                    </div>
+                </div>
+                <div class="c-price"><span th:replace="~{layout/base :: vnd(${l.unitPrice})}"></span></div>
+                <!-- Số lượng: nút +/- dừng ở tồn của chi nhánh, đổi là cập nhật ngay -->
+                <form class="c-qty" th:action="@{/cart/update}" method="post">
+                    <input type="hidden" name="variantId" th:value="${l.variantId}">
+                    <div class="qty">
+                        <button type="button" data-step="-1" aria-label="Giảm" th:disabled="${l.quantity <= 1}">−</button>
+                        <label class="visually-hidden" th:for="'q' + ${l.variantId}">Số lượng</label>
+                        <input th:id="'q' + ${l.variantId}" class="auto-submit" type="number" name="quantity" min="1"
+                               th:max="${here > 0 ? (here < 99 ? here : 99) : 1}" th:value="${l.quantity}">
+                        <button type="button" data-step="1" aria-label="Tăng" th:disabled="${l.quantity >= here or l.quantity >= 99}">+</button>
+                    </div>
+                </form>
+                <div class="c-total fw-semibold"><span th:replace="~{layout/base :: vnd(${l.lineTotal})}"></span></div>
+                <form class="c-act" th:action="@{/cart/remove}" method="post">
+                    <input type="hidden" name="variantId" th:value="${l.variantId}">
+                    <button class="btn btn-link btn-sm text-body p-0" type="submit">Xóa</button>
+                </form>
+            </div>
+
+            <div class="group-foot">
+                <span><i class="bi bi-truck text-accent"></i> Phí vận chuyển:
+                    <strong th:if="${g.shippingFee.signum() == 0}" class="text-success">Miễn phí</strong>
+                    <th:block th:unless="${g.shippingFee.signum() == 0}">
+                        <span th:replace="~{layout/base :: vnd(${g.shippingFee})}"></span>
+                        <span class="text-muted">(miễn phí cho đơn từ 500.000 ₫)</span>
+                    </th:block>
+                </span>
+                <span>Tạm tính: <strong><span th:replace="~{layout/base :: vnd(${g.subtotal})}"></span></strong></span>
+            </div>
+        </section>
+
+        <!-- Thanh tổng tiền dính đáy màn hình -->
+        <div class="checkout-bar section-card px-3 py-3 mt-3 d-flex flex-wrap align-items-center justify-content-end gap-3">
+            <span class="small text-danger me-auto" th:if="${cart.hasShortage()}">
+                <i class="bi bi-exclamation-triangle"></i> Có sản phẩm không đủ hàng ở chi nhánh đã chọn, hãy đổi chi nhánh hoặc giảm số lượng.
+            </span>
+            <span>Tổng tiền (<span th:text="${cart.count}"></span> sản phẩm, <span th:text="${#lists.size(cart.groups)} + ' đơn'"></span>):
+                <span class="total"><span th:replace="~{layout/base :: vnd(${cart.grandTotal()})}"></span></span></span>
+            <a sec:authorize="hasRole('CUSTOMER')" class="btn btn-accent btn-lg px-5" th:classappend="${cart.hasShortage()} ? 'disabled'"
+               th:attr="aria-disabled=${cart.hasShortage()}" th:href="@{/orders/checkout}">Thanh toán</a>
+            <a sec:authorize="!isAuthenticated()" class="btn btn-accent btn-lg px-5" th:classappend="${cart.hasShortage()} ? 'disabled'"
+               th:attr="aria-disabled=${cart.hasShortage()}" th:href="@{/auth/login(next='/orders/checkout')}">Tiến hành thanh toán</a>
+        </div>
+        <p class="small text-muted text-end mt-2 mb-0">Mỗi chi nhánh là một đơn riêng. Trả tiền khi nhận hàng hoặc qua VNPay.</p>
+    </th:block>
+</main>
+<footer th:replace="~{layout/base :: footer}"></footer>
+<th:block th:replace="~{layout/base :: scripts}"></th:block>
+<script>
+    // Đổi chi nhánh / số lượng là gửi ngay; nút +/- giữ trong khoảng [min, max] của ô số lượng.
+    document.querySelectorAll('.auto-submit').forEach(el => el.addEventListener('change', () => el.form.requestSubmit()));
+    document.querySelectorAll('.qty [data-step]').forEach(b => b.addEventListener('click', () => {
+        const input = b.parentElement.querySelector('input');
+        const v = Math.min(Number(input.max), Math.max(1, Number(input.value) + Number(b.dataset.step)));
+        if (v !== Number(input.value)) { input.value = v; input.form.requestSubmit(); }
+    }));
+</script>
+</body>
+</html>
