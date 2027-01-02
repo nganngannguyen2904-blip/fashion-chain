@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head(${branchId != null ? 'Sửa chi nhánh' : 'Thêm chi nhánh'})}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('branches')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar(${branchId != null ? 'Chỉnh sửa chi nhánh' : 'Thêm chi nhánh mới'}, 'Chi nhánh')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="section-card p-4" style="max-width:740px">
+                <form th:action="${branchId != null ? '/admin/branches/' + branchId : '/admin/branches'}"
+                      th:object="${form}" method="post" novalidate class="row g-3">
+                    <div class="col-md-8">
+                        <label class="form-label small fw-medium">Tên thương mại chi nhánh *</label>
+                        <input class="form-control" th:field="*{name}" placeholder="VD: NẾP Hải Phòng"
+                               th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">Mã chi nhánh nội bộ</label>
+                        <input class="form-control font-monospace text-uppercase" th:field="*{branchCode}" placeholder="VD: HP, HUE, CT">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Miền trực thuộc</label>
+                        <select class="form-select" th:field="*{regionId}">
+                            <option value="">-- Chọn miền --</option>
+                            <option th:each="r : ${regions}" th:value="${r.id}" th:text="${r.regionName}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Tỉnh / Thành phố</label>
+                        <input class="form-control" th:field="*{city}" placeholder="VD: Hải Phòng">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-medium">Địa chỉ *</label>
+                        <input class="form-control" th:field="*{address}" th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{address}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Số điện thoại</label>
+                        <input class="form-control" th:field="*{phone}" th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{phone}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Email chi nhánh</label>
+                        <input type="email" class="form-control" th:field="*{email}" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{email}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Người phụ trách</label>
+                        <input class="form-control" th:field="*{managerName}" placeholder="Họ tên quản lý chi nhánh">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Giờ mở cửa</label>
+                        <input class="form-control" th:field="*{openingHours}" placeholder="09:00 – 21:30">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-medium">URL ảnh cửa hàng</label>
+                        <input class="form-control" th:field="*{imageUrl}" placeholder="/images/banners/trang-chu-bo-suu-tap.jpg">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" th:field="*{demoLocation}" id="chkDemoLoc">
+                            <label class="form-check-label small" for="chkDemoLoc">Đánh dấu là địa điểm dự kiến / DEMO (hiển thị ghi chú minh bạch trên Find A Store)</label>
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex gap-2 pt-2">
+                        <button type="submit" class="btn btn-dark">Lưu chi nhánh</button>
+                        <a class="btn btn-outline-secondary" th:href="@{/admin/branches}">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

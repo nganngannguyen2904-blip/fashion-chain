@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Lịch sử biến động kho')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('transactions')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Lịch sử biến động kho', 'Lịch sử kho')}"></header>
+        <main class="admin-content">
+            <form th:action="@{/admin/inventory/transactions}" method="get" class="section-card p-3 mb-4">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-3" sec:authorize="hasRole('ADMIN')">
+                        <label class="form-label small fw-medium mb-1">Chi nhánh</label>
+                        <select name="branchId" class="form-select form-select-sm">
+                            <option value="">Tất cả chi nhánh</option>
+                            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${branchId == b.id}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium mb-1">Loại giao dịch</label>
+                        <select name="type" class="form-select form-select-sm">
+                            <option value="">Tất cả</option>
+                            <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}" th:selected="${type == t}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium mb-1">Mã GD / Sản phẩm / SKU</label>
+                        <input name="q" class="form-control form-control-sm" th:value="${q}" placeholder="Tìm kiếm...">
+                    </div>
+                    <div class="col-md-2 d-grid">
+                        <button type="submit" class="btn btn-dark btn-sm">Lọc lịch sử</button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="section-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr><th>Mã GD</th><th>Thời gian</th><th>Chi nhánh</th><th>Sản phẩm / Biến thể</th><th>Loại</th><th class="text-center">Trước → Sau</th><th>Người thực hiện</th><th>Lý do</th></tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="tx : ${transactions.content}">
+                            <td class="font-monospace small fw-medium" th:text="${tx.code}"></td>
+                            <td class="small text-muted text-nowrap" th:text="${#temporals.format(tx.createdAt, 'dd/MM/yy HH:mm')}"></td>
+                            <td class="small" th:text="${tx.branch.name}"></td>
+                            <td class="small">
+                                <div class="fw-medium" th:text="${tx.variant.product.name}"></div>
+                                <div class="text-muted" th:text="${tx.variant.sku + ' · ' + tx.variant.color + '/' + tx.variant.size}"></div>
+                            </td>
+                            <td><span class="fc-badge fc-badge-info" th:text="${tx.type.label}"></span></td>
+                            <td class="text-center small text-nowrap">
+                                <span th:text="${tx.quantityBefore}"></span> →
+                                <strong th:text="${tx.quantityAfter}"></strong>
+                                <span class="ms-1 fw-semibold" th:classappend="${tx.quantityChange > 0} ? 'text-success' : 'text-danger'"
+                                      th:text="${(tx.quantityChange > 0 ? '+' : '') + tx.quantityChange}"></span>
+                            </td>
+                            <td class="small" th:text="${tx.actor != null ? tx.actor.fullName : 'Hệ thống'}"></td>
+                            <td class="small text-secondary" th:text="${tx.reason}"></td>
+                        </tr>
+                        <tr th:if="${transactions.isEmpty()}"><td colspan="8" class="text-center text-muted py-4">Chưa có giao dịch kho nào.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div th:replace="~{layout/base :: pagination(${transactions})}"></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

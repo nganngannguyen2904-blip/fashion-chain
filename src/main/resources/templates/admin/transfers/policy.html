@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Cấu hình giới hạn điều chuyển')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('transfers')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Cấu hình chính sách điều phối hàng', 'Chính sách điều chuyển')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <form th:action="@{/admin/transfers/policy}" method="post" class="section-card p-4" style="max-width:680px">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Khoảng cách tối đa cho phép (km) *</label>
+                        <input type="number" step="0.5" min="1" name="maxDistanceKm" class="form-control"
+                               th:value="${policy.maxDistanceKm}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Thời gian vận chuyển tối đa (phút) *</label>
+                        <input type="number" min="5" name="maxTransitMinutes" class="form-control"
+                               th:value="${policy.maxTransitMinutes}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Chi phí vận chuyển tối đa (₫)</label>
+                        <input type="number" min="0" step="10000" name="maxTransferCost" class="form-control"
+                               th:value="${policy.maxTransferCost}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Tốc độ vận chuyển đô thị ước tính (km/h)</label>
+                        <input type="number" step="1" min="5" name="avgSpeedKmh" class="form-control"
+                               th:value="${policy.avgSpeedKmh}">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="requireSameZone" value="true" id="chkSameZone"
+                                   th:checked="${policy.requireSameZone}">
+                            <label class="form-check-label small fw-medium" for="chkSameZone">
+                                Bắt buộc cùng Khu vực điều phối (Fulfillment Zone) cho điều chuyển thông thường
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="allowCrossRegionException" value="true" id="chkCrossEx"
+                                   th:checked="${policy.allowCrossRegionException}">
+                            <label class="form-check-label small fw-medium" for="chkCrossEx">
+                                Cho phép ADMIN phê duyệt điều chuyển ngoại lệ giữa các chi nhánh xa / khác miền
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-4 pt-3 border-top">
+                    <button type="submit" class="btn btn-dark">Lưu chính sách</button>
+                    <a th:href="@{/admin/transfers/find-source}" class="btn btn-outline-secondary">Quay lại Tìm nguồn</a>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

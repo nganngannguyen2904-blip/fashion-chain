@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Chi tiết ' + ${branch.name})}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('branches')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar(${branch.name}, 'Chi tiết chi nhánh')}"></header>
+        <main class="admin-content">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <a th:href="@{/admin/branches}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Danh sách chi nhánh</a>
+                <a th:href="@{/admin/branches/{id}/edit(id=${branch.id})}" class="btn btn-outline-dark btn-sm">Chỉnh sửa</a>
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-4"><div class="kpi-card"><div class="kpi-label">Doanh thu năm nay</div><div class="kpi-value text-accent" th:insert="~{layout/base :: vnd(${stats.netRevenue})}"></div></div></div>
+                <div class="col-sm-4"><div class="kpi-card"><div class="kpi-label">Tổng đơn hàng</div><div class="kpi-value" th:text="${stats.totalOrders}">0</div></div></div>
+                <div class="col-sm-4"><div class="kpi-card"><div class="kpi-label">Tổng tồn kho</div><div class="kpi-value" th:text="${stats.totalStock}">0</div></div></div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="section-card p-4 mb-4">
+                        <h2 class="section-title mb-3">Thông tin cửa hàng</h2>
+                        <div class="small d-flex flex-column gap-2">
+                            <div><strong>Địa chỉ:</strong> <span th:text="${branch.address}"></span></div>
+                            <div><strong>Điện thoại:</strong> <span th:text="${branch.phone ?: '—'}"></span></div>
+                            <div><strong>Email:</strong> <span th:text="${branch.email ?: '—'}"></span></div>
+                            <div><strong>Quản lý:</strong> <span th:text="${branch.managerName ?: '—'}"></span></div>
+                            <div><strong>Giờ mở cửa:</strong> <span th:text="${branch.openingHours ?: '09:00 – 21:30'}"></span></div>
+                        </div>
+                    </div>
+                    <div class="section-card p-4">
+                        <h2 class="section-title mb-3">Nhân sự chi nhánh (<span th:text="${staff.size()}">0</span>)</h2>
+                        <div class="list-group list-group-flush small">
+                            <div class="list-group-item px-0 d-flex justify-content-between" th:each="u : ${staff}">
+                                <div><strong th:text="${u.fullName}"></strong><div class="text-muted" th:text="${u.email}"></div></div>
+                                <span class="fc-badge fc-badge-info align-self-center" th:text="${u.role.name()}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-7">
+                    <div class="section-card p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="section-title">Cảnh báo tồn kho tại chi nhánh</h2>
+                            <a th:href="@{/admin/inventory(branchId=${branch.id},stockFilter='ALERT')}" class="small text-accent text-decoration-none">Xem kho</a>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th>Sản phẩm</th><th>SKU</th><th class="text-end">Tồn / Ngưỡng</th></tr></thead>
+                                <tbody>
+                                <tr th:each="inv : ${lowStock}">
+                                    <td class="small fw-medium" th:text="${inv.variant.product.name}"></td>
+                                    <td class="font-monospace small" th:text="${inv.variant.sku}"></td>
+                                    <td class="text-end"><span class="fc-badge fc-badge-warning" th:text="${inv.quantity + ' / ' + inv.lowStockThreshold}"></span></td>
+                                </tr>
+                                <tr th:if="${lowStock.isEmpty()}"><td colspan="3" class="text-center text-muted py-3">Không có mặt hàng sắp hết.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

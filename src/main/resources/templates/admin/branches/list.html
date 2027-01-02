@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Quản lý chi nhánh')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('branches')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý chi nhánh', 'Chi nhánh')}"></header>
+        <main class="admin-content">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                <div class="small text-muted">
+                    Cơ cấu chuỗi NẾP: <strong th:text="${#lists.size(branches)}">3</strong> chi nhánh phân bổ theo 3 miền Bắc · Trung · Nam.
+                </div>
+                <div class="d-flex gap-2">
+                    <a sec:authorize="hasRole('ADMIN')" class="btn btn-dark btn-sm" th:href="@{/admin/branches/new}">
+                        <i class="bi bi-plus-lg me-1"></i>Thêm chi nhánh
+                    </a>
+                </div>
+            </div>
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <!-- Nhóm chi nhánh theo 3 miền (có thể thu gọn/mở rộng) -->
+            <div class="d-flex flex-column gap-4">
+                <section class="section-card p-4" th:each="rg, st : ${regionGroups}">
+                    <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
+                        <button type="button" class="btn btn-link text-decoration-none p-0 d-flex align-items-center gap-2 text-dark"
+                                data-bs-toggle="collapse" th:attr="data-bs-target='#regionGroup-' + ${st.index}" aria-expanded="true">
+                            <i class="bi bi-chevron-down small"></i>
+                            <h2 class="h5 font-display mb-0" th:text="${rg.region.regionName}">Miền Bắc</h2>
+                            <span class="fc-badge fc-badge-primary ms-1" th:text="${#lists.size(rg.branches)} + ' chi nhánh'">2 chi nhánh</span>
+                        </button>
+                        <span class="small text-muted font-monospace" th:text="${rg.region.regionCode}">NORTH</span>
+                    </div>
+
+                    <div class="collapse show" th:id="'regionGroup-' + ${st.index}">
+                        <div class="row g-3">
+                            <div class="col-md-6 col-xl-4" th:each="b : ${rg.branches}">
+                                <div class="border rounded bg-white h-100 d-flex flex-column overflow-hidden">
+                                    <div class="ratio ratio-21x9 bg-ivory" th:if="${b.imageUrl != null}">
+                                        <img th:src="${b.imageUrl}" th:alt="${b.name}" style="object-fit:cover">
+                                    </div>
+                                    <div class="p-3 d-flex flex-column flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                            <div>
+                                                <a class="fw-semibold text-decoration-none text-dark d-block"
+                                                   th:href="@{/admin/branches/{id}(id=${b.id})}" th:text="${b.name}">NẾP Hà Nội</a>
+                                                <span class="badge bg-light text-muted border font-monospace" style="font-size:.68rem"
+                                                      th:if="${b.branchCode}" th:text="'Mã nội bộ: ' + ${b.branchCode}">HN</span>
+                                            </div>
+                                            <span th:if="${b.active}" class="fc-badge fc-badge-success">Hoạt động</span>
+                                            <span th:unless="${b.active}" class="fc-badge fc-badge-muted">Tạm ngưng</span>
+                                        </div>
+
+                                        <div class="small text-secondary d-flex flex-column gap-1 mb-3">
+                                            <div><i class="bi bi-geo-alt me-1"></i><span th:text="${b.address}"></span></div>
+                                            <div th:if="${b.phone}"><i class="bi bi-telephone me-1"></i><span th:text="${b.phone}"></span></div>
+                                            <div th:if="${b.managerName}"><i class="bi bi-person me-1"></i>Quản lý: <span th:text="${b.managerName}"></span></div>
+                                            <div th:if="${b.openingHours}"><i class="bi bi-clock me-1"></i><span th:text="${b.openingHours}"></span></div>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap gap-1 mt-auto pt-2 border-top">
+                                            <a class="btn btn-sm btn-outline-dark flex-grow-1" th:href="@{/admin/branches/{id}(id=${b.id})}">Chi tiết</a>
+                                            <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/inventory(branchId=${b.id})}">Kho</a>
+                                            <a sec:authorize="hasRole('ADMIN')" class="btn btn-sm btn-outline-secondary" th:href="@{/admin/branches/{id}/edit(id=${b.id})}">Sửa</a>
+                                            <form sec:authorize="hasRole('ADMIN')" class="d-inline" th:action="@{/admin/branches/{id}/active(id=${b.id})}" method="post">
+                                                <input type="hidden" name="active" th:value="${!b.active}">
+                                                <button type="submit" class="btn btn-sm"
+                                                        th:classappend="${b.active} ? 'btn-outline-danger' : 'btn-outline-success'"
+                                                        th:text="${b.active} ? 'Ngưng' : 'Mở'"></button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

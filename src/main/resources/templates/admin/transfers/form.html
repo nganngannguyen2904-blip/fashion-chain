@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Tạo phiếu điều chuyển')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('transfers')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Tạo phiếu điều chuyển kho', 'Điều chuyển kho')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+            <div class="section-card p-4" style="max-width:700px">
+                <form th:action="@{/admin/transfers}" th:object="${form}" method="post" class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Chi nhánh nguồn (xuất hàng)</label>
+                        <select class="form-select" th:field="*{sourceBranchId}" required sec:authorize="hasRole('ADMIN')">
+                            <option value="">-- Chọn chi nhánh nguồn --</option>
+                            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}"></option>
+                        </select>
+                        <th:block sec:authorize="!hasRole('ADMIN')">
+                            <input type="hidden" th:field="*{sourceBranchId}">
+                            <input class="form-control bg-light" value="Chi nhánh hiện tại của bạn" disabled>
+                        </th:block>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">Chi nhánh đích (nhận hàng)</label>
+                        <select class="form-select" th:field="*{targetBranchId}" required>
+                            <option value="">-- Chọn chi nhánh đích --</option>
+                            <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-9">
+                        <label class="form-label small fw-medium">Sản phẩm / Màu / Size</label>
+                        <select class="form-select" th:field="*{variantId}" required>
+                            <option value="">-- Chọn biến thể --</option>
+                            <option th:each="v : ${variants}" th:value="${v.id}"
+                                    th:text="${v.product.name + ' — ' + v.color + '/' + v.size + ' (' + v.sku + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-medium">Số lượng</label>
+                        <input type="number" min="1" class="form-control" th:field="*{quantity}" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-medium">Ghi chú điều chuyển</label>
+                        <textarea class="form-control" rows="2" th:field="*{note}" placeholder="Lý do điều chuyển, lưu ý đóng gói..."></textarea>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="tfDraft" th:field="*{draft}">
+                            <label class="form-check-label small" for="tfDraft">Lưu bản nháp (chưa gửi duyệt ngay)</label>
+                        </div>
+                    </div>
+                    <div class="col-12 d-flex gap-2 pt-2">
+                        <button type="submit" class="btn btn-dark">Tạo phiếu điều chuyển</button>
+                        <a class="btn btn-outline-secondary" th:href="@{/admin/transfers}">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

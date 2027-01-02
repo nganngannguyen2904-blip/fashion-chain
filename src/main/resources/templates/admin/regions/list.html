@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Quản lý 3 Miền')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('regions')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý chuỗi 3 Miền — 3 Chi nhánh', 'Quản lý Miền')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-4" th:each="rs : ${regionSummaries}">
+                    <div class="section-card p-4 h-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <span class="small text-muted text-uppercase" style="letter-spacing:.1em" th:text="${rs.region.regionCode}">NORTH</span>
+                                <h2 class="h4 font-display mb-1" th:text="${rs.region.regionName}">Miền Bắc</h2>
+                            </div>
+                            <span class="fc-badge fc-badge-primary" th:text="${rs.activeBranchCount + '/' + #lists.size(rs.branches) + ' chi nhánh'}">2/2</span>
+                        </div>
+                        <p class="small text-muted mb-3" th:text="${rs.region.description}"></p>
+
+                        <!-- KPI theo miền -->
+                        <div class="row g-2 mb-3 text-center">
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-ivory border">
+                                    <div class="small text-muted" style="font-size:.7rem">Đơn hàng</div>
+                                    <strong th:text="${rs.totalOrders}">0</strong>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-ivory border">
+                                    <div class="small text-muted" style="font-size:.7rem">Tồn kho</div>
+                                    <strong th:text="${#numbers.formatInteger(rs.totalStock, 1, 'POINT')}">0</strong>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="p-2 rounded bg-ivory border">
+                                    <div class="small text-muted" style="font-size:.7rem">Doanh thu</div>
+                                    <strong class="small text-accent" th:insert="~{layout/base :: vnd(${rs.netRevenue})}">0 ₫</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Danh sách chi nhánh trong miền -->
+                        <div class="border-top pt-3 mt-auto">
+                            <div class="small fw-semibold mb-2">Chi nhánh trực thuộc:</div>
+                            <div class="d-flex flex-column gap-2">
+                                <a class="d-flex justify-content-between align-items-center p-2 rounded border text-decoration-none text-dark bg-white"
+                                   th:each="b : ${rs.branches}" th:href="@{/admin/branches/{id}(id=${b.id})}">
+                                    <div>
+                                        <div class="small fw-semibold" th:text="${b.name}">NẾP Hà Nội</div>
+                                        <div class="text-muted" style="font-size:.72rem" th:text="${b.city ?: b.address}">Hà Nội</div>
+                                    </div>
+                                    <span class="badge bg-light text-dark border font-monospace" th:if="${b.branchCode}" th:text="${b.branchCode}">HN</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

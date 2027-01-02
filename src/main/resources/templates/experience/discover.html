@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Gợi ý thông minh — Khám phá sản phẩm theo dịp &amp; phong cách')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <section class="nep-page-banner">
+        <div class="container">
+            <span class="nep-eyebrow">Gợi ý thông minh · Khám phá theo phong cách</span>
+            <h1 class="font-display display-6 text-white mb-2">Khám phá theo dịp mặc &amp; phong cách</h1>
+            <p class="text-muted mb-0" style="max-width:60ch">
+                Chọn dịp mặc, phong cách hoặc tông màu yêu thích — hệ thống xếp hạng sản phẩm từ kho thực tế của NẾP theo đúng nhu cầu của bạn.
+            </p>
+        </div>
+    </section>
+
+    <div class="container py-4 py-lg-5">
+        <div th:replace="~{layout/base :: alerts}"></div>
+
+        <!-- Discovery Filters -->
+        <form th:action="@{/discover}" method="get" class="section-card p-4 mb-4">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Từ khóa tìm kiếm</label>
+                    <input type="search" name="q" class="form-control" th:value="${q}" placeholder="Áo sơ mi linen, blazer, đầm công sở...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Dịp mặc</label>
+                    <select name="occasion" class="form-select">
+                        <option value="">Tất cả dịp mặc</option>
+                        <option th:each="e : ${occasions}" th:value="${e.key}" th:text="${e.value}" th:selected="${selectedOccasion == e.key}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Phong cách</label>
+                    <select name="style" class="form-select">
+                        <option value="">Tất cả phong cách</option>
+                        <option th:each="e : ${styles}" th:value="${e.key}" th:text="${e.value}" th:selected="${selectedStyle == e.key}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Màu sắc</label>
+                    <select name="color" class="form-select">
+                        <option value="">Mọi màu</option>
+                        <option th:each="c : ${colors}" th:value="${c}" th:text="${c}" th:selected="${selectedColor == c}"></option>
+                    </select>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:each="e : ${occasions}" th:href="@{/discover(occasion=${e.key})}" class="btn btn-sm"
+                       th:classappend="${selectedOccasion == e.key} ? 'btn-wine' : 'btn-outline-secondary'" th:text="${e.value}">Dịp</a>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/discover}" class="btn btn-outline-secondary btn-sm">Đặt lại</a>
+                    <button type="submit" class="btn btn-wine btn-sm px-4">Khám phá ngay</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Privacy & Personalization Controls for Logged-in Customers -->
+        <div sec:authorize="hasRole('CUSTOMER')" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 small">
+            <div class="text-muted">
+                <i class="bi bi-sliders me-1 text-wine"></i>
+                Cá nhân hóa gợi ý (dựa trên Sản phẩm yêu thích &amp; Lịch sử tìm kiếm):
+                <strong th:text="${personalizationEnabled} ? 'Đang bật' : 'Đang tắt'">Đang bật</strong>
+            </div>
+            <div class="d-flex gap-2">
+                <form th:action="@{/discover/personalization}" method="post">
+                    <input type="hidden" name="enabled" th:value="${!personalizationEnabled}">
+                    <button type="submit" class="btn btn-outline-dark btn-sm"
+                            th:text="${personalizationEnabled} ? 'Tắt cá nhân hóa' : 'Bật cá nhân hóa'"></button>
+                </form>
+                <form th:action="@{/discover/history/clear}" method="post" th:if="${searchHistory != null and !searchHistory.isEmpty()}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm">Xóa lịch sử tìm kiếm</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="fc-empty" th:if="${results.isEmpty()}">
+            <i class="bi bi-compass d-block mb-3"></i>
+            <h2 class="h5 fw-semibold">Chưa tìm thấy sản phẩm khớp hoàn toàn tiêu chí</h2>
+            <p class="small text-muted mb-3">Hãy thử chọn dịp mặc khác hoặc bỏ bớt bộ lọc màu sắc.</p>
+            <a class="btn btn-wine btn-sm" th:href="@{/discover}">Xem gợi ý mặc định</a>
+        </div>
+
+        <div class="product-grid" th:unless="${results.isEmpty()}">
+            <th:block th:each="r : ${results}">
+                <article th:replace="~{shop/fragments :: card(${r.product}, ${stats})}"></article>
+            </th:block>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

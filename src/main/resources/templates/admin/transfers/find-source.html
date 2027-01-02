@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Tìm nguồn hàng điều chuyển')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('transfers')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Tìm nguồn hàng điều chuyển theo khoảng cách', 'Điều phối hàng')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <!-- Chính sách điều chuyển hiện tại -->
+            <div class="section-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2 bg-ivory">
+                <div class="small">
+                    <i class="bi bi-geo-alt text-accent me-1"></i>
+                    <strong>Chính sách điều phối hiện hành:</strong>
+                    Tối đa <strong th:text="${policy.maxDistanceKm} + ' km'">30 km</strong> ·
+                    Thời gian <strong th:text="'≤ ' + ${policy.maxTransitMinutes} + ' phút'">≤ 60 phút</strong> ·
+                    <span th:text="${policy.requireSameZone} ? 'Yêu cầu cùng Fulfillment Zone' : 'Không giới hạn Zone'"></span>
+                </div>
+                <div class="d-flex gap-2">
+                    <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/transfers/policy}" class="btn btn-sm btn-outline-dark">
+                        <i class="bi bi-sliders me-1"></i>Cấu hình ngưỡng
+                    </a>
+                    <a th:href="@{/admin/transfers}" class="btn btn-sm btn-outline-secondary">Danh sách phiếu</a>
+                </div>
+            </div>
+
+            <!-- Bộ lọc kiểm tra tồn kho nguồn -->
+            <form th:action="@{/admin/transfers/find-source}" method="get" class="section-card p-4 mb-4">
+                <input type="hidden" name="orderId" th:value="${orderId}" th:if="${orderId != null}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Chi nhánh đang thiếu hàng (đích)</label>
+                        <select name="targetBranchId" class="form-select form-select-sm" required>
+                            <option value="">-- Chọn chi nhánh đích --</option>
+                            <option th:each="b : ${branches}" th:value="${b.id}"
+                                    th:selected="${targetBranchId == b.id}"
+                                    th:text="${b.name + (b.fulfillmentZone != null ? ' [' + b.fulfillmentZone + ']' : '')}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-semibold">Sản phẩm / Biến thể (Màu · Size · SKU)</label>
+                        <select name="variantId" class="form-select form-select-sm" required>
+                            <option value="">-- Chọn biến thể cần tìm --</option>
+                            <option th:each="v : ${variants}" th:value="${v.id}"
+                                    th:selected="${variantId == v.id}"
+                                    th:text="${v.product.name + ' · ' + v.color + '/' + v.size + ' (' + v.sku + ')'}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small fw-semibold">SL cần</label>
+                        <input type="number" name="quantity" min="1" max="99" class="form-control form-control-sm" th:value="${quantity ?: 1}">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-dark btn-sm w-100">
+                            <i class="bi bi-search me-1"></i>Kiểm tra nguồn
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Kết quả đánh giá các chi nhánh -->
+            <div class="section-card overflow-hidden" th:if="${candidates != null}">
+                <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                    <h2 class="section-title mb-0">Kết quả đánh giá nguồn hàng điều chuyển</h2>
+                    <span class="small text-muted">Sắp xếp: Đủ điều kiện → Khoảng cách ngắn nhất → Tồn kho cao nhất</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th>Chi nhánh cung cấp</th>
+                            <th>Khu vực điều phối</th>
+                            <th class="text-center">Tồn khả dụng</th>
+                            <th class="text-end">Khoảng cách ước tính</th>
+                            <th class="text-end">Thời gian dự kiến</th>
+                            <th class="text-end">Chi phí dự kiến</th>
+                            <th>Kết quả kiểm tra</th>
+                            <th class="text-end">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="c : ${candidates}">
+                            <td>
+                                <div class="fw-semibold" th:text="${c.sourceBranch.name}">NẾP Sài Gòn – Thảo Điền</div>
+                                <div class="small text-muted" th:text="${c.sourceBranch.region != null ? c.sourceBranch.region.regionName : '—'}">Miền Nam</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border font-monospace"
+                                      th:text="${c.sourceBranch.fulfillmentZone ?: 'Chưa gán'}">HCM_METRO</span>
+                            </td>
+                            <td class="text-center">
+                                <strong th:classappend="${c.availableQty >= quantity} ? 'text-accent' : 'text-danger'"
+                                        th:text="${c.availableQty}">0</strong>
+                            </td>
+                            <td class="text-end small" th:text="${c.estimatedDistanceKm != null ? c.estimatedDistanceKm + ' km' : '—'}">—</td>
+                            <td class="text-end small" th:text="${c.estimatedTransitMinutes != null ? '~' + c.estimatedTransitMinutes + ' phút' : '—'}">—</td>
+                            <td class="text-end small">
+                                <span th:if="${c.estimatedCost != null}" th:replace="~{layout/base :: vnd(${c.estimatedCost})}"></span>
+                                <span th:unless="${c.estimatedCost != null}">—</span>
+                            </td>
+                            <td>
+                                <span class="fc-badge" th:classappend="${c.status.badge}" th:text="${c.status.label}"></span>
+                                <div class="small text-muted mt-1" style="max-width:300px" th:text="${c.reason}"></div>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a th:if="${c.status.name() == 'ELIGIBLE'}"
+                                   th:href="@{/admin/transfers/new(sourceBranchId=${c.sourceBranch.id},targetBranchId=${targetBranchId},variantId=${variantId},quantity=${quantity})}"
+                                   class="btn btn-sm btn-dark">Tạo phiếu chuyển</a>
+                                <a th:if="${c.status.name() == 'SPECIAL_APPROVAL'}" sec:authorize="hasRole('ADMIN')"
+                                   th:href="@{/admin/transfers/new(sourceBranchId=${c.sourceBranch.id},targetBranchId=${targetBranchId},variantId=${variantId},quantity=${quantity})}"
+                                   class="btn btn-sm btn-outline-warning text-dark">Duyệt ngoại lệ</a>
+                                <span th:if="${c.status.name() == 'SPECIAL_APPROVAL'}" sec:authorize="!hasRole('ADMIN')"
+                                      class="small text-muted">Cần ADMIN duyệt</span>
+                                <span th:if="${c.status.name() == 'INELIGIBLE'}" class="small text-muted">Không khả dụng</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

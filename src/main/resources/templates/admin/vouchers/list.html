@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Quản lý mã giảm giá')}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('vouchers')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Quản lý mã giảm giá (Voucher)', 'Voucher')}"></header>
+        <main class="admin-content">
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <div class="section-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <form th:action="@{/admin/vouchers}" method="get" class="d-flex flex-wrap gap-2">
+                    <input name="q" class="form-control form-control-sm" style="width:220px" th:value="${q}" placeholder="Mã hoặc tên chương trình...">
+                    <select name="active" class="form-select form-select-sm" style="width:150px">
+                        <option value="">Tất cả</option>
+                        <option value="true" th:selected="${active == true}">Đang bật</option>
+                        <option value="false" th:selected="${active == false}">Đang tắt</option>
+                    </select>
+                    <button type="submit" class="btn btn-dark btn-sm">Lọc</button>
+                </form>
+                <a class="btn btn-dark btn-sm" th:href="@{/admin/vouchers/new}"><i class="bi bi-plus-lg me-1"></i>Tạo voucher</a>
+            </div>
+
+            <div class="section-card overflow-hidden">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Mã</th><th>Chương trình</th><th>Mức giảm</th><th>Phạm vi</th><th class="text-center">Đã dùng</th><th>Hiệu lực</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+                        <tbody>
+                        <tr th:each="v : ${vouchers.content}">
+                            <td class="font-monospace fw-bold" th:text="${v.code}"></td>
+                            <td>
+                                <div class="fw-medium" th:text="${v.name}"></div>
+                                <div class="small text-muted" th:if="${v.minOrderAmount.signum() > 0}">
+                                    Đơn tối thiểu: <span th:replace="~{layout/base :: vnd(${v.minOrderAmount})}"></span>
+                                </div>
+                            </td>
+                            <td class="small fw-semibold">
+                                <span th:if="${v.discountType.name() == 'PERCENT'}" th:text="${v.discountValue} + '%'"></span>
+                                <span th:if="${v.discountType.name() == 'FIXED'}" th:insert="~{layout/base :: vnd(${v.discountValue})}"></span>
+                                <div class="text-muted fw-normal" th:if="${v.maxDiscount != null}">
+                                    Tối đa <span th:replace="~{layout/base :: vnd(${v.maxDiscount})}"></span>
+                                </div>
+                            </td>
+                            <td class="small" th:text="${v.scopeType.label}"></td>
+                            <td class="text-center small">
+                                <strong th:text="${v.usedCount}">0</strong>
+                                <span class="text-muted" th:text="${v.maxUses != null ? ' / ' + v.maxUses : ' / ∞'}"></span>
+                            </td>
+                            <td class="small text-muted text-nowrap">
+                                <div th:text="${#temporals.format(v.startAt, 'dd/MM/yy')}"></div>
+                                <div th:text="'→ ' + ${#temporals.format(v.endAt, 'dd/MM/yy')}"></div>
+                            </td>
+                            <td>
+                                <span th:if="${v.active}" class="fc-badge fc-badge-success">Hoạt động</span>
+                                <span th:unless="${v.active}" class="fc-badge fc-badge-muted">Tắt</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-dark" th:href="@{/admin/vouchers/{id}/edit(id=${v.id})}">Sửa</a>
+                                <form class="d-inline" th:action="@{/admin/vouchers/{id}/active(id=${v.id})}" method="post">
+                                    <input type="hidden" name="active" th:value="${!v.active}">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" th:text="${v.active ? 'Tắt' : 'Bật'}"></button>
+                                </form>
+                                <form class="d-inline" th:action="@{/admin/vouchers/{id}/delete(id=${v.id})}" method="post"
+                                      onsubmit="return confirm('Xóa mã giảm giá này?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${vouchers.isEmpty()}"><td colspan="8" class="text-center text-muted py-4">Chưa có mã giảm giá nào.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div th:replace="~{layout/base :: pagination(${vouchers})}"></div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Phòng phối đồ — NẾP')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <section class="nep-page-banner">
+        <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <span class="nep-eyebrow">Phòng phối đồ · Phong cách cá nhân</span>
+                <h1 class="font-display display-6 text-white mb-2">Không gian phối đồ của bạn</h1>
+                <p class="text-muted mb-0" style="max-width:58ch">
+                    Kết hợp tự do sản phẩm mới đang bán tại NẾP cùng các món đã sở hữu trong Tủ đồ cá nhân, xem tổng giá trị theo thời gian thực và thêm cả bộ vào giỏ hàng.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/wardrobe}" class="nep-btn-ghost py-2 px-3"><i class="bi bi-hanger me-1"></i>Tủ đồ của tôi</a>
+                <a th:href="@{/compare}" class="nep-btn-ghost py-2 px-3"><i class="bi bi-columns-gap me-1"></i>So sánh</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container py-4 py-lg-5">
+        <div th:replace="~{layout/base :: alerts}"></div>
+
+        <div class="row g-4">
+            <!-- Left: Saved Outfits & Create New -->
+            <div class="col-lg-4">
+                <div class="section-card p-4 mb-4">
+                    <h2 class="section-title mb-3">Tạo bộ phối mới</h2>
+                    <form th:action="@{/outfits}" method="post" class="d-flex flex-column gap-2">
+                        <input type="text" name="name" class="form-control" required maxlength="120"
+                               placeholder="VD: Công sở thứ Hai, Cuối tuần tối giản...">
+                        <input type="text" name="description" class="form-control form-control-sm" maxlength="500"
+                               placeholder="Ghi chú dịp mặc hoặc phong cách (tùy chọn)">
+                        <button type="submit" class="btn btn-wine btn-sm mt-1">
+                            <i class="bi bi-plus-lg me-1"></i>Tạo bộ phối mới
+                        </button>
+                    </form>
+                </div>
+
+                <div class="section-card p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="section-title mb-0">Bộ phối đã lưu (<span th:text="${#lists.size(outfits)}">0</span>)</h2>
+                    </div>
+                    <div class="text-muted small py-3" th:if="${outfits.isEmpty()}">
+                        Bạn chưa có bộ phối đồ nào. Hãy tạo bộ đầu tiên ở trên!
+                    </div>
+                    <div class="d-flex flex-column gap-2" th:unless="${outfits.isEmpty()}">
+                        <a th:each="o : ${outfits}"
+                           th:href="@{/outfits(activeId=${o.outfit.id})}"
+                           class="p-3 rounded border text-decoration-none d-block"
+                           th:classappend="${activeOutfit != null and activeOutfit.outfit.id == o.outfit.id} ? 'border-dark bg-sand' : 'bg-white'">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong class="text-dark" th:text="${o.outfit.name}">Outfit</strong>
+                                <span class="badge bg-wine" th:text="${#lists.size(o.outfit.items)} + ' món'">0 món</span>
+                            </div>
+                            <div class="small text-muted mt-1" th:if="${o.outfit.description}" th:text="${o.outfit.description}"></div>
+                            <div class="small fw-semibold text-wine mt-1">
+                                Tổng giá trị: <span th:replace="~{layout/base :: vnd(${o.totalValue})}"></span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Active Outfit Canvas + Add from Catalog & Wardrobe -->
+            <div class="col-lg-8">
+                <div class="section-card p-4 mb-4" th:if="${activeOutfit != null}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 mb-3 border-bottom">
+                        <div>
+                            <span class="nep-eyebrow">Đang chỉnh sửa</span>
+                            <h2 class="font-display h3 mb-1" th:text="${activeOutfit.outfit.name}">Outfit</h2>
+                            <p class="small text-muted mb-0" th:if="${activeOutfit.outfit.description}" th:text="${activeOutfit.outfit.description}"></p>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <form th:action="@{/outfits/{id}/add-to-cart(id=${activeOutfit.outfit.id})}" method="post">
+                                <input type="hidden" name="branchId" th:value="${preferredBranchId}">
+                                <button type="submit" class="btn btn-wine btn-sm" th:disabled="${activeOutfit.buyableCount == 0}">
+                                    <i class="bi bi-bag-plus me-1"></i>Thêm <span th:text="${activeOutfit.buyableCount}">0</span> món mới vào giỏ
+                                </button>
+                            </form>
+                            <form th:action="@{/outfits/{id}/delete(id=${activeOutfit.outfit.id})}" method="post"
+                                  onsubmit="return confirm('Xóa bộ phối đồ này?')">
+                                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Rename form -->
+                    <form th:action="@{/outfits/{id}/rename(id=${activeOutfit.outfit.id})}" method="post" class="row g-2 mb-3">
+                        <div class="col-sm-5">
+                            <input type="text" name="name" class="form-control form-control-sm" th:value="${activeOutfit.outfit.name}" required>
+                        </div>
+                        <div class="col-sm-5">
+                            <input type="text" name="description" class="form-control form-control-sm" th:value="${activeOutfit.outfit.description}" placeholder="Mô tả ngắn...">
+                        </div>
+                        <div class="col-sm-2 d-grid">
+                            <button type="submit" class="btn btn-outline-dark btn-sm">Lưu tên</button>
+                        </div>
+                    </form>
+
+                    <!-- Warnings (out of stock / discontinued) -->
+                    <div class="alert alert-warning small py-2 mb-3" th:if="${!activeOutfit.warnings.isEmpty()}">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        <span th:text="${#strings.listJoin(activeOutfit.warnings, ' · ')}"></span>
+                    </div>
+
+                    <!-- Summary metrics -->
+                    <div class="row g-2 mb-4 small">
+                        <div class="col-sm-4">
+                            <div class="p-2 px-3 rounded bg-ivory border">
+                                <div class="text-muted">Tổng giá trị bộ phối</div>
+                                <strong class="fs-6" th:insert="~{layout/base :: vnd(${activeOutfit.totalValue})}"></strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-2 px-3 rounded bg-ivory border">
+                                <div class="text-muted">Cần mua thêm (<span th:text="${activeOutfit.buyableCount}">0</span> món)</div>
+                                <strong class="fs-6 text-wine" th:insert="~{layout/base :: vnd(${activeOutfit.newItemsValue})}"></strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="p-2 px-3 rounded bg-ivory border">
+                                <div class="text-muted">Từ tủ đồ cá nhân</div>
+                                <strong class="fs-6 text-sage" th:text="${activeOutfit.ownedCount} + ' món đã sở hữu'">0 món</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Items in Outfit -->
+                    <div class="text-center py-4 text-muted bg-ivory rounded" th:if="${activeOutfit.outfit.items.isEmpty()}">
+                        Bộ phối này chưa có sản phẩm nào. Chọn sản phẩm bên dưới để thêm vào!
+                    </div>
+                    <div class="row g-3" th:unless="${activeOutfit.outfit.items.isEmpty()}">
+                        <div class="col-md-6" th:each="it : ${activeOutfit.outfit.items}">
+                            <div class="border rounded p-3 bg-white d-flex gap-3 h-100">
+                                <img th:src="${it.fromWardrobe and it.wardrobeItem.imageUrl != null ? it.wardrobeItem.imageUrl : (it.product.imageUrl ?: '/images/no-image.svg')}"
+                                     th:alt="${it.product.name}" style="width:72px;height:90px;object-fit:cover;border-radius:3px">
+                                <div class="flex-grow-1 min-w-0 d-flex flex-column">
+                                    <div class="d-flex justify-content-between align-items-start gap-1">
+                                        <span class="badge" th:classappend="${it.fromWardrobe} ? 'bg-success' : 'bg-wine'"
+                                              th:text="${it.fromWardrobe} ? 'ĐÃ SỞ HỮU (TỦ ĐỒ)' : ${it.slotLabel}">SLOT</span>
+                                        <form th:action="@{/outfits/{oid}/items/{iid}/remove(oid=${activeOutfit.outfit.id},iid=${it.id})}" method="post">
+                                            <button type="submit" class="btn btn-link btn-sm text-danger p-0" aria-label="Gỡ món">
+                                                <i class="bi bi-x-lg"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    <a th:href="@{/products/{s}(s=${it.product.slug})}" class="fw-semibold text-dark text-decoration-none small mt-1"
+                                       th:text="${it.product.name}">Sản phẩm</a>
+                                    <div class="small text-muted" th:if="${it.variant != null}"
+                                         th:text="${it.variant.color + ' · Size ' + it.variant.size}">Màu · Size</div>
+                                    <div class="small fw-semibold mt-auto" th:unless="${it.fromWardrobe}">
+                                        <span th:replace="~{layout/base :: vnd(${it.product.price})}"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Picker: From My Wardrobe -->
+                <div class="section-card p-4 mb-4" th:if="${activeOutfit != null and !wardrobeItems.isEmpty()}">
+                    <h3 class="section-title mb-3"><i class="bi bi-hanger me-2 text-sage"></i>Phối từ Tủ đồ đã mua của bạn</h3>
+                    <div class="row g-2">
+                        <div class="col-md-6" th:each="w : ${wardrobeItems}">
+                            <form th:action="@{/outfits/{id}/items/wardrobe(id=${activeOutfit.outfit.id})}" method="post"
+                                  class="border rounded p-2 d-flex align-items-center gap-2 bg-ivory">
+                                <input type="hidden" name="wardrobeItemId" th:value="${w.id}">
+                                <input type="hidden" name="slotLabel" value="WARDROBE">
+                                <img th:src="${w.imageUrl ?: '/images/no-image.svg'}" style="width:44px;height:55px;object-fit:cover;border-radius:2px">
+                                <div class="flex-grow-1 min-w-0">
+                                    <div class="small fw-semibold text-truncate" th:text="${w.productName}"></div>
+                                    <div class="text-muted" style="font-size:.74rem" th:text="${w.color + ' · ' + w.size}"></div>
+                                </div>
+                                <button type="submit" class="btn btn-outline-dark btn-sm text-nowrap">+ Phối</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Picker: From NẾP Catalog -->
+                <div class="section-card p-4" th:if="${activeOutfit != null}">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <h3 class="section-title mb-0"><i class="bi bi-bag-heart me-2 text-wine"></i>Thêm sản phẩm đang bán tại NẾP</h3>
+                        <div class="d-flex flex-wrap gap-1">
+                            <a th:href="@{/outfits(activeId=${activeOutfit.outfit.id})}" class="btn btn-sm"
+                               th:classappend="${selectedCategoryId == null} ? 'btn-wine' : 'btn-outline-secondary'">Tất cả</a>
+                            <a th:each="cat : ${categories}"
+                               th:href="@{/outfits(activeId=${activeOutfit.outfit.id},categoryId=${cat.id})}"
+                               class="btn btn-sm"
+                               th:classappend="${selectedCategoryId == cat.id} ? 'btn-wine' : 'btn-outline-secondary'"
+                               th:text="${cat.name}">Danh mục</a>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-md-4" th:each="p : ${catalogProducts}">
+                            <form th:action="@{/outfits/{id}/items/catalog(id=${activeOutfit.outfit.id})}" method="post"
+                                  class="border rounded p-2 h-100 d-flex flex-column bg-white">
+                                <input type="hidden" name="productId" th:value="${p.id}">
+                                <div class="ratio ratio-4x3 mb-2 rounded overflow-hidden bg-ivory">
+                                    <img th:src="${p.imageUrl ?: '/images/no-image.svg'}" th:alt="${p.name}" style="object-fit:cover">
+                                </div>
+                                <div class="small fw-semibold text-truncate" th:text="${p.name}">Tên SP</div>
+                                <div class="small text-wine fw-semibold mb-2">
+                                    <span th:replace="~{layout/base :: vnd(${p.price})}"></span>
+                                </div>
+                                <select name="slotLabel" class="form-select form-select-sm mb-1">
+                                    <option value="TOP">Vị trí: Áo</option>
+                                    <option value="BOTTOM">Vị trí: Quần / Váy</option>
+                                    <option value="OUTERWEAR">Vị trí: Áo khoác</option>
+                                    <option value="ACCESSORY">Vị trí: Phụ kiện</option>
+                                </select>
+                                <select name="variantId" class="form-select form-select-sm mb-2" th:if="${!p.variants.isEmpty()}">
+                                    <option th:each="v : ${p.variants}" th:value="${v.id}"
+                                            th:text="${v.color + ' — Size ' + v.size}">Biến thể</option>
+                                </select>
+                                <button type="submit" class="btn btn-dark btn-sm mt-auto w-100">+ Thêm vào bộ phối</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

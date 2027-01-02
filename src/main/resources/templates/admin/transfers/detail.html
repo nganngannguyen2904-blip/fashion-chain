@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head('Phiếu ' + ${transfer.code})}"></head>
+<body class="admin-body">
+<div class="admin-shell">
+    <aside th:replace="~{layout/admin :: sidebar('transfers')}"></aside>
+    <div th:replace="~{layout/admin :: backdrop}"></div>
+    <div class="admin-main">
+        <header th:replace="~{layout/admin :: topbar('Phiếu điều chuyển ' + ${transfer.code}, 'Chi tiết phiếu')}"></header>
+        <main class="admin-content">
+            <div class="mb-3"><a th:href="@{/admin/transfers}" class="small text-muted text-decoration-none"><i class="bi bi-arrow-left me-1"></i>Danh sách phiếu điều chuyển</a></div>
+            <div th:replace="~{layout/base :: alerts}"></div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <div class="section-card p-4 mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                            <div>
+                                <strong class="font-monospace fs-5" th:text="${transfer.code}"></strong>
+                                <span class="ms-2" th:replace="~{layout/base :: statusBadge(${transfer.status})}"></span>
+                            </div>
+                            <div class="small">
+                                <strong th:text="${transfer.sourceBranch.name}"></strong>
+                                <i class="bi bi-arrow-right mx-1"></i>
+                                <strong th:text="${transfer.targetBranch.name}"></strong>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead><tr><th>Sản phẩm</th><th>SKU</th><th>Màu / Size</th><th class="text-center">SL Xuất</th><th class="text-center">SL Thực nhận</th></tr></thead>
+                                <tbody>
+                                <tr th:each="it : ${transfer.items}">
+                                    <td class="fw-medium" th:text="${it.variant.product.name}"></td>
+                                    <td class="font-monospace small" th:text="${it.variant.sku}"></td>
+                                    <td class="small" th:text="${it.variant.color + ' / ' + it.variant.size}"></td>
+                                    <td class="text-center fw-semibold" th:text="${it.quantity}"></td>
+                                    <td class="text-center" th:text="${it.receivedQuantity != null ? it.receivedQuantity : '—'}"></td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="mt-3 small text-secondary" th:if="${transfer.note != null}">
+                            <strong>Ghi chú:</strong> <span th:text="${transfer.note}"></span>
+                        </div>
+                        <div class="mt-2 small text-danger" th:if="${transfer.discrepancyNote != null}">
+                            <strong>Ghi chú chênh lệch / từ chối:</strong> <span th:text="${transfer.discrepancyNote}"></span>
+                        </div>
+                    </div>
+
+                    <!-- Form nhận hàng (khi IN_TRANSIT) -->
+                    <div class="section-card p-4" th:if="${transfer.status.name() == 'IN_TRANSIT'}">
+                        <h2 class="section-title mb-3">Xác nhận nhận hàng tại chi nhánh đích</h2>
+                        <form th:action="@{/admin/transfers/{id}/receive(id=${transfer.id})}" method="post">
+                            <div class="mb-3" th:each="it : ${transfer.items}">
+                                <label class="form-label small fw-medium"
+                                       th:text="${it.variant.product.name + ' (' + it.variant.sku + ') — SL gửi: ' + it.quantity}"></label>
+                                <input type="number" class="form-control form-control-sm" style="max-width:160px"
+                                       th:name="'received_' + ${it.id}" min="0" th:max="${it.quantity}" th:value="${it.quantity}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-medium">Ghi chú chênh lệch / hư hỏng (nếu có)</label>
+                                <input name="discrepancyNote" class="form-control form-control-sm" placeholder="Để trống nếu nhận đủ nguyên vẹn">
+                            </div>
+                            <button type="submit" class="btn btn-dark btn-sm">Xác nhận đã nhận &amp; Cộng tồn kho đích</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Right: Workflow Actions & Audit Trail -->
+                <div class="col-lg-4">
+                    <div class="section-card p-4 mb-3">
+                        <h2 class="section-title mb-3">Thao tác quy trình</h2>
+                        <div class="d-grid gap-2">
+                            <form th:if="${transfer.status.name() == 'DRAFT'}" th:action="@{/admin/transfers/{id}/submit(id=${transfer.id})}" method="post">
+                                <button type="submit" class="btn btn-dark btn-sm w-100">Gửi duyệt phiếu</button>
+                            </form>
+                            <form th:if="${transfer.status.name() == 'PENDING'}" sec:authorize="hasRole('ADMIN')"
+                                  th:action="@{/admin/transfers/{id}/approve(id=${transfer.id})}" method="post">
+                                <button type="submit" class="btn btn-dark btn-sm w-100">Duyệt phiếu điều chuyển</button>
+                            </form>
+                            <form th:if="${transfer.status.name() == 'PENDING'}" sec:authorize="hasRole('ADMIN')"
+                                  th:action="@{/admin/transfers/{id}/reject(id=${transfer.id})}" method="post" class="d-flex gap-1">
+                                <input name="reason" class="form-control form-control-sm" placeholder="Lý do từ chối">
+                                <button type="submit" class="btn btn-outline-danger btn-sm text-nowrap">Từ chối</button>
+                            </form>
+                            <form th:if="${transfer.status.name() == 'APPROVED'}"
+                                  th:action="@{/admin/transfers/{id}/dispatch(id=${transfer.id})}" method="post">
+                                <button type="submit" class="btn btn-accent btn-sm w-100">Xác nhận xuất kho nguồn (Đang vận chuyển)</button>
+                            </form>
+                            <form th:if="${transfer.status.canMoveTo(T(com.fashionchain.entity.enums.TransferStatus).CANCELLED)}"
+                                  th:action="@{/admin/transfers/{id}/cancel(id=${transfer.id})}" method="post">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Hủy phiếu</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="section-card p-4">
+                        <h2 class="section-title mb-3">Nhật ký xử lý</h2>
+                        <div class="small d-flex flex-column gap-2">
+                            <div><strong>Người tạo:</strong> <span th:text="${transfer.createdBy.fullName}"></span></div>
+                            <div th:if="${transfer.approvedBy != null}"><strong>Người duyệt:</strong> <span th:text="${transfer.approvedBy.fullName}"></span></div>
+                            <div th:if="${transfer.dispatchedBy != null}">
+                                <strong>Xuất kho:</strong> <span th:text="${transfer.dispatchedBy.fullName}"></span>
+                                <span class="text-muted" th:if="${transfer.dispatchedAt != null}" th:text="' (' + ${#temporals.format(transfer.dispatchedAt, 'dd/MM HH:mm')} + ')'"></span>
+                            </div>
+                            <div th:if="${transfer.receivedBy != null}">
+                                <strong>Nhận kho:</strong> <span th:text="${transfer.receivedBy.fullName}"></span>
+                                <span class="text-muted" th:if="${transfer.receivedAt != null}" th:text="' (' + ${#temporals.format(transfer.receivedAt, 'dd/MM HH:mm')} + ')'"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head('Tủ đồ cá nhân — NẾP')}"></head>
+<body>
+<div th:replace="~{layout/base :: navbar}"></div>
+
+<main>
+    <section class="nep-page-banner">
+        <div class="container d-flex flex-wrap justify-content-between align-items-end gap-3">
+            <div>
+                <span class="nep-eyebrow">Tủ đồ cá nhân · Trang phục đã sở hữu</span>
+                <h1 class="font-display display-6 text-white mb-2">Tủ đồ cá nhân của bạn</h1>
+                <p class="text-muted mb-0" style="max-width:58ch">
+                    Tự động lưu lại các sản phẩm bạn đã mua hoàn thành tại NẾP. Lọc theo loại đồ, màu sắc, đánh dấu yêu thích và mang trực tiếp vào Phòng phối đồ để phối cùng thiết kế mới.
+                </p>
+            </div>
+            <a th:href="@{/outfits}" class="nep-btn-wine"><i class="bi bi-stars me-1"></i>Mở Phòng phối đồ</a>
+        </div>
+    </section>
+
+    <div class="container py-4 py-lg-5">
+        <div th:replace="~{layout/base :: alerts}"></div>
+
+        <!-- Filter Bar -->
+        <form th:action="@{/wardrobe}" method="get" class="section-card p-3 mb-4 row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Tìm trong tủ đồ</label>
+                <input type="search" name="q" class="form-control form-control-sm" th:value="${filterQ}" placeholder="Tên sản phẩm...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Loại trang phục</label>
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">Tất cả loại đồ</option>
+                    <option th:each="c : ${categories}" th:value="${c}" th:text="${c}" th:selected="${filterCategory == c}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Màu sắc</label>
+                <select name="color" class="form-select form-select-sm">
+                    <option value="">Tất cả màu</option>
+                    <option th:each="col : ${colors}" th:value="${col}" th:text="${col}" th:selected="${filterColor == col}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="showHidden" name="showHidden" value="true" th:checked="${showHidden}">
+                    <label class="form-check-label small" for="showHidden">Hiện đồ đã ẩn</label>
+                </div>
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-wine btn-sm">Lọc tủ đồ</button>
+            </div>
+        </form>
+
+        <div class="fc-empty" th:if="${items.isEmpty()}">
+            <i class="bi bi-hanger d-block mb-3"></i>
+            <h2 class="h5 fw-semibold">Tủ đồ của bạn chưa có sản phẩm nào</h2>
+            <p class="small text-muted mb-3">Các sản phẩm từ đơn hàng đã hoàn thành tại NẾP sẽ tự động xuất hiện tại đây.</p>
+            <a class="btn btn-wine btn-sm" th:href="@{/products}">Khám phá sản phẩm NẾP</a>
+        </div>
+
+        <div class="row g-4" th:unless="${items.isEmpty()}">
+            <div class="col-sm-6 col-md-4 col-lg-3" th:each="w : ${items}">
+                <article class="section-card h-100 d-flex flex-column overflow-hidden">
+                    <div class="position-relative" style="aspect-ratio:4/5;background:#fff">
+                        <img th:src="${w.imageUrl ?: '/images/no-image.svg'}" th:alt="${w.productName}"
+                             class="w-100 h-100" style="object-fit:cover">
+                        <span class="badge bg-danger position-absolute top-0 start-0 m-2" th:if="${w.returned}">Đã hoàn trả</span>
+                        <span class="badge bg-secondary position-absolute top-0 start-0 m-2" th:if="${!w.returned and w.hidden}">Đã ẩn</span>
+                        <form th:action="@{/wardrobe/{id}/favorite(id=${w.id})}" method="post" class="position-absolute top-0 end-0 m-2">
+                            <button type="submit" class="p-action-circle" th:classappend="${w.favorite} ? 'liked'" aria-label="Yêu thích">
+                                <i class="bi" th:classappend="${w.favorite} ? 'bi-heart-fill' : 'bi-heart'"></i>
+                            </button>
+                        </form>
+                    </div>
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="small text-muted text-uppercase" style="font-size:.7rem" th:text="${w.categoryName ?: 'Tủ đồ NẾP'}"></div>
+                        <h3 class="h6 fw-semibold mt-1 mb-1" th:text="${w.productName}">Sản phẩm</h3>
+                        <div class="small text-secondary mb-2" th:text="${w.color + ' · Size ' + w.size}">Màu · Size</div>
+                        <div class="small text-muted mb-3">
+                            Đơn <a th:href="@{/orders/{id}(id=${w.order.id})}" class="text-wine fw-semibold" th:text="${w.order.code}">FC...</a>
+                            · <span th:text="${#temporals.format(w.purchasedAt, 'dd/MM/yyyy')}"></span>
+                        </div>
+                        <div class="mt-auto d-flex gap-2">
+                            <a th:href="@{/outfits}" class="btn btn-dark btn-sm flex-grow-1" th:if="${!w.returned}">Phối đồ</a>
+                            <a th:href="@{/orders/{id}/care-passport(id=${w.order.id})}" class="btn btn-outline-accent btn-sm" title="Hồ sơ bảo quản">
+                                <i class="bi bi-shield-check"></i>
+                            </a>
+                            <form th:action="@{/wardrobe/{id}/hide(id=${w.id})}" method="post">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm" th:title="${w.hidden} ? 'Hiện lại' : 'Ẩn khỏi tủ đồ'">
+                                    <i class="bi" th:classappend="${w.hidden} ? 'bi-eye' : 'bi-eye-slash'"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{layout/base :: footer}"></div>
+<div th:replace="~{layout/base :: scripts}"></div>
+</body>
+</html>
